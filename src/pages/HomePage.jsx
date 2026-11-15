@@ -5,6 +5,7 @@ import BusinessCardsSection from '../components/BusinessCardsSection';
 import BestMarioBanner from '../components/BestMarioBanner';
 import ElevatorCalculator from '../components/BusinessUnits/ElevatorCalculator';
 import ContactUs from '../components/ContactUs';
+import BestClubHub from '../components/BestClubHub';
 
 export default function HomePage({ t, onOpenCalculator }) {
   return (
@@ -14,6 +15,9 @@ export default function HomePage({ t, onOpenCalculator }) {
         t={t} 
         onOpenCalculator={onOpenCalculator}
       />
+
+      {/* BestClub 바로가기 · 공지 · 리워드 · 이벤트 (공용 위젯) */}
+      <BestClubHub t={t} />
 
       {/* About Group Section */}
       <AboutGroup t={t} />
