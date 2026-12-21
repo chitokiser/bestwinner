@@ -117,12 +117,47 @@
       background: #eff6ff;
       border-bottom: 1px solid #bfdbfe;
       color: #1e40af;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 500;
-      padding: 7px 16px;
-      text-align: center;
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
     }
     .edit-banner strong { font-weight: 700; }
+    .saved-select {
+      background: #ffffff;
+      color: #111827;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      font-weight: 600;
+      min-width: 240px;
+      cursor: pointer;
+    }
+    .s-btn {
+      border: 1px solid #93c5fd;
+      background: #ffffff;
+      color: #1e40af;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .s-btn:hover { background: #dbeafe; }
+    .s-btn.save { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .s-btn.save:hover { background: #1d4ed8; }
+    .s-btn.del { border-color: #fca5a5; color: #b91c1c; }
+    .s-btn.del:hover { background: #fee2e2; }
 
     /* ================= A4 용지 컨테이너 (20개 항목 1페이지 최적화) ================= */
     .workspace {
@@ -544,9 +579,14 @@
     </div>
   </div>
 
-  <!-- 편집 안내 배너 -->
+  <!-- 견적서 저장함 & 불러오기 바 -->
   <div class="edit-banner no-print">
-    <strong>자유 편집 모드:</strong> 표 안의 작업 내용·자재·수량·단가·비고 및 고객명·회사명·날짜를 클릭해 누구나 바로 수정할 수 있으며, <strong>행별 합계·부가세(VAT)·총합계가 실시간 자동 계산</strong>됩니다. (수정 내용은 이 기기에 자동 저장됩니다)
+    <strong>저장된 견적서 불러오기:</strong>
+    <select id="saved-quotes-select" class="saved-select"></select>
+    <button class="s-btn save" id="btn-save-library">현재 견적서 저장</button>
+    <button class="s-btn del" id="btn-del-library">선택 삭제</button>
+    <span style="color:#64748b;">|</span>
+    <span style="font-size:11px;color:#334155;">셀 클릭 시 모든 내용·숫자 자유 수정 &amp; 합계·VAT 자동 계산 (다른 PC 공유는 상단 <strong>파일 저장/열기</strong> 사용)</span>
   </div>
 
   <!-- A4 견적서 본문 -->
@@ -1021,6 +1061,100 @@
       a.click();
     });
 
+    // ================= 견적서 다중 저장함 (불러오기 · 저장 · 삭제) =================
+    const LIBRARY_KEY = 'bestwinner_quote_library_v1';
+    const savedSelect = document.getElementById('saved-quotes-select');
+
+    function getLibrary() {
+      try {
+        const raw = localStorage.getItem(LIBRARY_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) return arr;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function setLibrary(list) {
+      try { localStorage.setItem(LIBRARY_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function renderLibrarySelect(selectedId = '') {
+      const list = getLibrary();
+      savedSelect.innerHTML = '';
+
+      const optPreset = document.createElement('option');
+      optPreset.value = '__preset_saehan__';
+      optPreset.textContent = '[기본] Công ty TNHH Saehan Package Vina (+35% · 1,500만동)';
+      savedSelect.appendChild(optPreset);
+
+      list.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = `${item.title} (${item.savedAt || ''})`;
+        savedSelect.appendChild(opt);
+      });
+
+      if (selectedId) {
+        savedSelect.value = selectedId;
+      }
+    }
+
+    savedSelect.addEventListener('change', () => {
+      const id = savedSelect.value;
+      if (id === '__preset_saehan__') {
+        Object.assign(state, structuredClone(INITIAL_DATA));
+        syncAllUI();
+        saveState();
+        return;
+      }
+      const list = getLibrary();
+      const found = list.find((item) => item.id === id);
+      if (found && found.data) {
+        Object.assign(state, structuredClone(found.data));
+        syncAllUI();
+        saveState();
+      }
+    });
+
+    document.getElementById('btn-save-library').addEventListener('click', () => {
+      const defaultTitle = (state.clientName || '새 견적서').trim();
+      const title = prompt('저장할 견적서 이름을 입력하세요 (같은 이름 입력 시 덮어쓰기):', defaultTitle);
+      if (!title || !title.trim()) return;
+      const cleanTitle = title.trim();
+      const list = getLibrary();
+      const nowStr = new Date().toISOString().slice(0, 10);
+      const existing = list.find((x) => x.title === cleanTitle);
+      let id;
+      if (existing) {
+        existing.data = structuredClone(state);
+        existing.savedAt = nowStr;
+        id = existing.id;
+      } else {
+        id = 'q_' + Date.now();
+        list.unshift({ id, title: cleanTitle, savedAt: nowStr, data: structuredClone(state) });
+      }
+      setLibrary(list);
+      renderLibrarySelect(id);
+      alert(`"${cleanTitle}" 견적서가 저장되었습니다.\n상단 드롭다운에서 언제든 다시 불러와 수정·PDF 저장할 수 있습니다.`);
+    });
+
+    document.getElementById('btn-del-library').addEventListener('click', () => {
+      const id = savedSelect.value;
+      if (id === '__preset_saehan__') {
+        alert('기본 제공되는 Saehan 견적서 예시는 삭제할 수 없습니다.');
+        return;
+      }
+      const list = getLibrary();
+      const target = list.find((x) => x.id === id);
+      if (!target) return;
+      if (!confirm(`"${target.title}" 저장된 견적서를 삭제할까요?`)) return;
+      const next = list.filter((x) => x.id !== id);
+      setLibrary(next);
+      renderLibrarySelect('__preset_saehan__');
+    });
+
     document.getElementById('import-json').addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -1031,6 +1165,14 @@
           Object.assign(state, data);
           syncAllUI();
           saveState();
+          // 불러온 JSON 파일을 저장함에도 자동 등록
+          const title = (state.clientName || file.name.replace(/\.json$/i, '')).trim();
+          const list = getLibrary();
+          const id = 'q_' + Date.now();
+          list.unshift({ id, title, savedAt: state.date || new Date().toISOString().slice(0, 10), data: structuredClone(state) });
+          setLibrary(list);
+          renderLibrarySelect(id);
+          alert(`"${title}" 견적서 파일을 불러왔습니다. 수정 후 PDF 저장/출력하세요.`);
         } catch (err) {
           alert('올바른 견적서 JSON 파일이 아닙니다.');
         }
@@ -1090,6 +1232,7 @@
     });
 
     loadState();
+    renderLibrarySelect();
     syncAllUI();
   </script>
 </body>
