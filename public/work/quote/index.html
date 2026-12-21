@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BÁO GIÁ — Công ty TNHH Saehan Package Vina | BEST WINNER VN</title>
+  <title>BEST WINNER VN — 견적서 작성 (BÁO GIÁ / QUOTATION)</title>
   <link rel="icon" href="/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -494,8 +494,8 @@
   <div class="toolbar no-print">
     <div class="toolbar-left">
       <div class="toolbar-title">
-        <span>Saehan Package Vina 견적서</span>
-        <span class="toolbar-badge">+35% · 별도 1,500만동</span>
+        <span>BEST WINNER VN 견적서</span>
+        <span class="toolbar-badge">QUOTATION</span>
       </div>
 
       <label class="t-label">
@@ -535,8 +535,10 @@
         파일 열기
         <input type="file" id="import-json" accept=".json" style="display:none;" />
       </label>
-      <button class="t-btn" id="btn-reset-orig">초기값 복원</button>
-      <a class="t-btn" href="/work/">빈 양식</a>
+      <button class="t-btn" id="btn-clear-blank">빈 견적서</button>
+      <button class="t-btn" id="btn-reset-orig">예시 복원</button>
+      <a class="t-btn" href="/shpak-3d/">3D 디자인</a>
+      <a class="t-btn" href="/work/cad/">캐드</a>
       <button class="t-btn green" id="btn-pdf">PDF 저장</button>
       <button class="t-btn primary" id="btn-print">인쇄 / 출력</button>
     </div>
@@ -1037,8 +1039,20 @@
       e.target.value = '';
     });
 
+    document.getElementById('btn-clear-blank').addEventListener('click', () => {
+      if (!confirm('현재 내용을 모두 지우고 다른 고객사용 빈 견적서로 초기화할까요?')) return;
+      state.clientName = '';
+      state.clientAddr = '';
+      state.date = new Date().toISOString().slice(0, 10);
+      state.rows = Array.from({ length: 5 }, () => ({
+        work: '', mat: '', kr: '', unit: 'm²', qty: '', matPrice: '', laborPrice: '', note: ''
+      }));
+      syncAllUI();
+      saveState();
+    });
+
     document.getElementById('btn-reset-orig').addEventListener('click', () => {
-      if (!confirm('수정된 내용을 되돌리고 초기 견적서(+35% · 별도 15,000,000동 포함)로 복원할까요?')) return;
+      if (!confirm('표준 인테리어 예시 견적서(20항목)로 복원할까요?')) return;
       Object.assign(state, structuredClone(INITIAL_DATA));
       localStorage.removeItem(STORAGE_KEY);
       syncAllUI();

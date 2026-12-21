@@ -91,20 +91,14 @@ export default function Header({ currentLang, setLang, t }) {
   const workNav = [
     {
       id: 'work-quote',
-      path: '/work/',
-      name: isVi ? 'Báo giá (Mẫu báo giá chung)' : isKo ? '견적 · 범용 견적서 양식' : 'Quotation (General Template)',
+      path: '/work/quote/',
+      name: isVi ? 'Báo giá (Tạo & Xuất PDF)' : isKo ? '견적서 (작성 · PDF 저장/출력)' : 'Quotation (Edit & PDF)',
       tag: '견적'
-    },
-    {
-      id: 'work-saehan',
-      path: '/work/saehan/',
-      name: isVi ? 'Báo giá · Saehan Package Vina' : isKo ? '견적 · Saehan Package Vina' : 'Quotation · Saehan Package Vina',
-      tag: 'SHpak'
     },
     {
       id: 'work-3d',
       path: '/shpak-3d/',
-      name: isVi ? 'Thiết kế 3D (SHpak 1:1 3D Viewer)' : isKo ? '3D 디자인 (SHpak 실측 3D 뷰어)' : '3D Design (SHpak 1:1 3D Viewer)',
+      name: isVi ? 'Thiết kế 3D (3D Viewer)' : isKo ? '3D 디자인 (실측 3D 뷰어)' : '3D Design (3D Viewer)',
       tag: '3D 디자인'
     },
     {
