@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BEST WINNER VN — 캐드 · 도면 작업실 (CAD Viewer)</title>
+  <link rel="icon" href="/favicon.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+      background: #0b1120;
+      color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      background: #0f172a;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .brand img { height: 26px; }
+    .badge {
+      background: #2563eb;
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      text-decoration: none;
+      color: #cbd5e1;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .nav-link:hover { background: rgba(255,255,255,0.15); color: #fff; }
+    .nav-link.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      gap: 14px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #111c33;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: rgba(255,255,255,0.18); }
+    .btn.primary { background: #2563eb; border-color: #2563eb; }
+    .btn.primary:hover { background: #1d4ed8; }
+
+    .viewer-stage {
+      flex: 1;
+      min-height: 560px;
+      background: #070c16;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+    }
+    .viewer-stage:active { cursor: grabbing; }
+    .drop-hint {
+      text-align: center;
+      color: #94a3b8;
+      padding: 36px;
+      max-width: 480px;
+      pointer-events: none;
+    }
+    .drop-hint h2 { color: #e2e8f0; font-size: 18px; margin-bottom: 8px; }
+    .drop-hint p { font-size: 13px; line-height: 1.6; }
+
+    #cad-img {
+      display: none;
+      max-width: none;
+      transform-origin: center center;
+      user-select: none;
+      -webkit-user-drag: none;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
+    #cad-pdf {
+      display: none;
+      width: 100%;
+      height: 100%;
+      min-height: 560px;
+      border: none;
+      background: #fff;
+    }
+    .status-bar {
+      font-size: 12px;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/logo.png" alt="BEST" onerror="this.style.display='none'" />
+      <span>BEST WINNER VN 작업실</span>
+      <span class="badge">CAD · 도면실</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-link" href="/">홈</a>
+      <a class="nav-link" href="/work/">견적서 양식</a>
+      <a class="nav-link" href="/work/saehan/">Saehan 견적서</a>
+      <a class="nav-link" href="/shpak-3d/">3D 디자인</a>
+      <a class="nav-link active" href="/work/cad/">캐드 (CAD)</a>
+    </nav>
+  </header>
+
+  <main class="main">
+    <div class="controls">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <label class="btn primary">
+          도면 파일 열기 (PNG / JPG / PDF / SVG)
+          <input type="file" id="file-input" accept="image/*,.pdf,.svg" style="display:none;" />
+        </label>
+        <button class="btn" id="btn-zoom-in">확대 (+)</button>
+        <button class="btn" id="btn-zoom-out">축소 (-)</button>
+        <button class="btn" id="btn-reset">화면 맞춤</button>
+        <button class="btn" id="btn-invert">CAD 다크 반전</button>
+      </div>
+      <div id="file-name" style="font-size:12px;color:#93c5fd;font-weight:600;">도면 파일을 열거나 화면에 드래그하세요</div>
+    </div>
+
+    <div class="viewer-stage" id="stage">
+      <div class="drop-hint" id="drop-hint">
+        <h2>CAD · 평면도 뷰어</h2>
+        <p>
+          평면도 이미지(PNG, JPG, SVG) 또는 PDF 도면 파일을 이 영역에 드래그하거나<br/>
+          상단 <strong>도면 파일 열기</strong> 버튼을 눌러 확대/축소 및 이동하며 검토할 수 있습니다.
+        </p>
+      </div>
+      <img id="cad-img" alt="CAD 도면" />
+      <iframe id="cad-pdf" title="PDF 도면"></iframe>
+    </div>
+
+    <div class="status-bar">
+      <span>마우스 휠: 확대/축소 · 드래그: 도면 이동 · CAD 다크 반전으로 청사진 스타일 검토 가능</span>
+      <span id="zoom-label">배율: 100%</span>
+    </div>
+  </main>
+
+  <script>
+    const stage = document.getElementById('stage');
+    const fileInput = document.getElementById('file-input');
+    const cadImg = document.getElementById('cad-img');
+    const cadPdf = document.getElementById('cad-pdf');
+    const dropHint = document.getElementById('drop-hint');
+    const fileNameEl = document.getElementById('file-name');
+    const zoomLabel = document.getElementById('zoom-label');
+
+    let scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0, inverted = false;
+
+    function updateTransform() {
+      cadImg.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+      cadImg.style.filter = inverted ? 'invert(1) hue-rotate(180deg)' : 'none';
+      zoomLabel.textContent = `배율: ${Math.round(scale * 100)}%`;
+    }
+
+    function loadFile(file) {
+      if (!file) return;
+      fileNameEl.textContent = file.name;
+      dropHint.style.display = 'none';
+      const url = URL.createObjectURL(file);
+
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        cadImg.style.display = 'none';
+        cadPdf.src = url;
+        cadPdf.style.display = 'block';
+      } else {
+        cadPdf.style.display = 'none';
+        cadImg.src = url;
+        cadImg.style.display = 'block';
+        scale = 1; tx = 0; ty = 0;
+        cadImg.onload = () => {
+          const fit = Math.min((stage.clientWidth - 40) / cadImg.naturalWidth, (stage.clientHeight - 40) / cadImg.naturalHeight, 1);
+          scale = Math.max(fit, 0.2);
+          updateTransform();
+        };
+      }
+    }
+
+    fileInput.addEventListener('change', (e) => loadFile(e.target.files?.[0]));
+
+    stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.style.borderColor = '#3b82f6'; });
+    stage.addEventListener('dragleave', () => { stage.style.borderColor = 'rgba(255,255,255,0.12)'; });
+    stage.addEventListener('drop', (e) => {
+      e.preventDefault();
+      stage.style.borderColor = 'rgba(255,255,255,0.12)';
+      loadFile(e.dataTransfer.files?.[0]);
+    });
+
+    stage.addEventListener('wheel', (e) => {
+      if (cadImg.style.display !== 'block') return;
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      scale = Math.min(Math.max(scale * factor, 0.1), 8);
+      updateTransform();
+    }, { passive: false });
+
+    stage.addEventListener('mousedown', (e) => {
+      if (cadImg.style.display !== 'block') return;
+      dragging = true; sx = e.clientX - tx; sy = e.clientY - ty;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      tx = e.clientX - sx; ty = e.clientY - sy;
+      updateTransform();
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => { scale = Math.min(scale * 1.2, 8); updateTransform(); });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => { scale = Math.max(scale * 0.83, 0.1); updateTransform(); });
+    document.getElementById('btn-reset').addEventListener('click', () => { scale = 1; tx = 0; ty = 0; updateTransform(); });
+    document.getElementById('btn-invert').addEventListener('click', () => { inverted = !inverted; updateTransform(); });
+  </script>
+</body>
+</html>

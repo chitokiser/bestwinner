@@ -16,6 +16,7 @@ export default function Header({ currentLang, setLang, t }) {
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const [isBUDropdownOpen, setIsBUDropdownOpen] = useState(false);
   const [isServicesDropdownOpen, setIsServicesDropdownOpen] = useState(false);
+  const [isWorkDropdownOpen, setIsWorkDropdownOpen] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -86,12 +87,45 @@ export default function Header({ currentLang, setLang, t }) {
     },
   ];
 
-  const handleNavClick = (path) => {
+  // 작업실 (견적 > 3D디자인 > 캐드) — 정적 HTML 작업 도구
+  const workNav = [
+    {
+      id: 'work-quote',
+      path: '/work/',
+      name: isVi ? 'Báo giá (Mẫu báo giá chung)' : isKo ? '견적 · 범용 견적서 양식' : 'Quotation (General Template)',
+      tag: '견적'
+    },
+    {
+      id: 'work-saehan',
+      path: '/work/saehan/',
+      name: isVi ? 'Báo giá · Saehan Package Vina' : isKo ? '견적 · Saehan Package Vina' : 'Quotation · Saehan Package Vina',
+      tag: 'SHpak'
+    },
+    {
+      id: 'work-3d',
+      path: '/shpak-3d/',
+      name: isVi ? 'Thiết kế 3D (SHpak 1:1 3D Viewer)' : isKo ? '3D 디자인 (SHpak 실측 3D 뷰어)' : '3D Design (SHpak 1:1 3D Viewer)',
+      tag: '3D 디자인'
+    },
+    {
+      id: 'work-cad',
+      path: '/work/cad/',
+      name: isVi ? 'CAD & Bản vẽ (Trình xem bản vẽ)' : isKo ? '캐드 (CAD · 평면도 뷰어)' : 'CAD & Drawings Viewer',
+      tag: '캐드'
+    },
+  ];
+
+  const handleNavClick = (path, isStatic = false) => {
     setIsMobileMenuOpen(false);
     setIsBUDropdownOpen(false);
     setIsServicesDropdownOpen(false);
+    setIsWorkDropdownOpen(false);
     if (path.startsWith('http')) {
       window.open(path, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (isStatic) {
+      window.location.href = path;
       return;
     }
     navigate(path);
@@ -145,6 +179,7 @@ export default function Header({ currentLang, setLang, t }) {
                 onClick={() => {
                   setIsServicesDropdownOpen(!isServicesDropdownOpen);
                   setIsBUDropdownOpen(false);
+                  setIsWorkDropdownOpen(false);
                 }}
                 className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center ${
                   location.pathname.startsWith('/services') 
@@ -182,6 +217,7 @@ export default function Header({ currentLang, setLang, t }) {
                 onClick={() => {
                   setIsBUDropdownOpen(!isBUDropdownOpen);
                   setIsServicesDropdownOpen(false);
+                  setIsWorkDropdownOpen(false);
                 }}
                 className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center ${
                   location.pathname.startsWith('/business') 
@@ -206,6 +242,38 @@ export default function Header({ currentLang, setLang, t }) {
                       <span className="font-bold group-hover:translate-x-1 transition-transform">{bu.name}</span>
                       <span className="text-[10px] bg-navy-950 text-gold-400 px-2 py-0.5 rounded-full border border-navy-700">
                         {bu.tag}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 4. 작업실 Dropdown (견적 > 3D디자인 > 캐드) */}
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setIsWorkDropdownOpen(!isWorkDropdownOpen);
+                  setIsServicesDropdownOpen(false);
+                  setIsBUDropdownOpen(false);
+                }}
+                className="px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center text-slate-200 hover:bg-navy-900/80 hover:text-gold-400"
+              >
+                <span>{isKo ? '작업실' : isVi ? 'Phòng làm việc' : 'Workroom'}</span>
+                <ChevronDown className="w-4 h-4 ml-1.5 text-gold-500" />
+              </button>
+
+              {isWorkDropdownOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-navy-900/95 backdrop-blur-xl border border-gold-500/30 rounded-2xl shadow-2xl py-2 z-50 divide-y divide-navy-800">
+                  {workNav.map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => handleNavClick(item.path, true)}
+                      className="w-full text-left px-4 py-3 text-xs text-slate-200 hover:bg-navy-800 hover:text-gold-400 transition-colors flex items-center justify-between group"
+                    >
+                      <span className="font-bold group-hover:translate-x-1 transition-transform">{item.name}</span>
+                      <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/40 shrink-0 ml-2">
+                        {item.tag}
                       </span>
                     </button>
                   ))}
@@ -325,6 +393,22 @@ export default function Header({ currentLang, setLang, t }) {
                 className="block w-full text-left text-xs text-slate-300 hover:text-gold-400 py-2 font-semibold min-h-[40px] flex items-center"
               >
                 • {bu.name}
+              </button>
+            ))}
+          </div>
+
+          {/* Workroom Section in Mobile */}
+          <div className="pl-3 py-1 space-y-2 border-l-2 border-emerald-500/50">
+            <p className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+              {isKo ? '작업실 (견적 · 3D · 캐드)' : isVi ? 'Phòng làm việc (Báo giá · 3D · CAD)' : 'Workroom (Quote · 3D · CAD)'}
+            </p>
+            {workNav.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => handleNavClick(item.path, true)}
+                className="block w-full text-left text-xs text-slate-300 hover:text-emerald-300 py-2 font-semibold min-h-[40px] flex items-center"
+              >
+                • {item.name}
               </button>
             ))}
           </div>
