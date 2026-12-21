@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BEST WINNER VN — 견적서 작성 (BÁO GIÁ / QUOTATION)</title>
+  <link rel="icon" href="/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <style>
+    :root {
+      --navy: #1f2e42;
+      --navy-sub: #2c3e55;
+      --red: #b91c1c;
+      --red-soft: #fdf2f2;
+      --border: #d1d5db;
+      --text: #111827;
+      --muted: #6b7280;
+      --bg-app: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-app);
+      color: var(--text);
+    }
+
+    /* ================= 상단 편집 툴바 (인쇄 시 숨김) ================= */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #111827;
+      color: #f9fafb;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .toolbar-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-right: 6px;
+    }
+    .toolbar-badge {
+      background: var(--red);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .t-btn {
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08);
+      color: #f3f4f6;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .t-btn:hover { background: rgba(255,255,255,0.18); }
+    .t-btn.primary {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #fff;
+    }
+    .t-btn.primary:hover { background: #b91c1c; }
+    .t-btn.blue {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+    }
+    .t-btn.blue:hover { background: #1d4ed8; }
+    .t-btn.green {
+      background: #059669;
+      border-color: #059669;
+      color: #fff;
+    }
+    .t-btn.green:hover { background: #047857; }
+    .t-select {
+      background: #1f2937;
+      color: #f9fafb;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .t-label {
+      font-size: 11px;
+      color: #9ca3af;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* ================= A4 용지 컨테이너 ================= */
+    .workspace {
+      padding: 24px 12px 60px;
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+    }
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      padding: 14mm 14mm 16mm;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.14);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 헤더 */
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--red);
+    }
+    .logo-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding-top: 4px;
+      flex-shrink: 0;
+    }
+    .logo-img {
+      height: 34px;
+      width: auto;
+      display: block;
+    }
+    .logo-sub {
+      font-size: 16px;
+      font-weight: 800;
+      color: #111827;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      padding-bottom: 1px;
+    }
+    .company-info {
+      text-align: right;
+      line-height: 1.45;
+      max-width: 390px;
+    }
+    .company-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #111827;
+      letter-spacing: 0.01em;
+    }
+    .company-mst {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--red);
+      margin-top: 1px;
+    }
+    .company-addr {
+      font-size: 10.5px;
+      color: #4b5563;
+      margin-top: 2px;
+    }
+
+    /* 타이틀 */
+    .doc-title-block {
+      text-align: center;
+      margin: 18px 0 14px;
+    }
+    .doc-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #111827;
+      margin: 0;
+    }
+    .doc-subtitle {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #6b7280;
+      margin-top: 2px;
+      letter-spacing: 0.05em;
+    }
+    .doc-date-wrap {
+      margin-top: 5px;
+      font-size: 11.5px;
+      font-style: italic;
+      color: #4b5563;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .date-picker-inline {
+      border: 1px dashed #cbd5e1;
+      border-radius: 4px;
+      padding: 1px 4px;
+      font-size: 11px;
+      color: #374151;
+      background: #f8fafc;
+      cursor: pointer;
+    }
+
+    /* 고객 정보 박스 */
+    .client-box {
+      border: 1px solid #e5e7eb;
+      border-left: 3.5px solid var(--red);
+      background: #fafafa;
+      border-radius: 3px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .client-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .client-label {
+      font-weight: 700;
+      color: #1f2937;
+      white-space: nowrap;
+    }
+    .client-label span {
+      font-weight: 500;
+      color: #6b7280;
+    }
+    .client-input {
+      flex: 1;
+      border: none;
+      border-bottom: 1px dashed #d1d5db;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: #111827;
+      padding: 2px 4px;
+      outline: none;
+    }
+    .client-input:focus {
+      border-bottom-color: var(--red);
+      background: #fff;
+    }
+
+    /* 통화 단위 */
+    .currency-bar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      font-size: 10.5px;
+      font-style: italic;
+      color: #4b5563;
+      margin-bottom: 5px;
+      gap: 4px;
+    }
+
+    /* ================= 견적 테이블 ================= */
+    .quote-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 11px;
+    }
+    .quote-table th {
+      background: var(--navy);
+      color: #ffffff;
+      font-weight: 700;
+      text-align: center;
+      border: 1px solid #33455e;
+      padding: 6px 4px;
+      line-height: 1.3;
+      vertical-align: middle;
+    }
+    .quote-table tr.sub-head th {
+      background: var(--navy-sub);
+      font-size: 10px;
+      font-weight: 600;
+      color: #e2e8f0;
+      padding: 5px 4px;
+    }
+    .quote-table td {
+      border: 1px solid #d1d5db;
+      padding: 5px 5px;
+      vertical-align: middle;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .quote-table tbody tr:nth-child(even) {
+      background: #fcfcfd;
+    }
+    .quote-table tbody tr:hover {
+      background: #f3f6fb;
+    }
+
+    .col-stt { width: 32px; text-align: center; color: #4b5563; font-weight: 600; }
+    .col-work { width: 20%; }
+    .col-mat { width: 9%; }
+    .col-kr { width: 17%; }
+    .col-unit { width: 46px; text-align: center; }
+    .col-qty { width: 48px; text-align: right; }
+    .col-price { width: 11%; text-align: right; }
+    .col-total { width: 13%; text-align: right; font-weight: 700; color: #111827; }
+    .col-note { width: 8%; }
+    .col-act { width: 32px; text-align: center; border: none !important; background: transparent !important; padding: 2px !important; }
+
+    /* 인라인 셀 입력 */
+    .cell-input, .cell-textarea {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 11px;
+      color: #111827;
+      padding: 1px 2px;
+      outline: none;
+      resize: none;
+      overflow: hidden;
+      line-height: 1.35;
+      display: block;
+    }
+    .cell-input:focus, .cell-textarea:focus {
+      background: #eff6ff;
+      border-radius: 2px;
+    }
+    .cell-input.center { text-align: center; }
+    .cell-input.right { text-align: right; font-variant-numeric: tabular-nums; }
+    .cell-total-text {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      display: block;
+      padding-right: 2px;
+    }
+
+    .row-del-btn {
+      border: none;
+      background: #fee2e2;
+      color: #b91c1c;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .row-del-btn:hover { background: #dc2626; color: #fff; }
+
+    /* 합계 행 */
+    .quote-table tfoot tr.sum-row td {
+      background: var(--red-soft);
+      border-top: 2px solid var(--red);
+      border-bottom: 2px solid var(--red);
+      padding: 8px 6px;
+      font-weight: 800;
+    }
+    .quote-table tfoot tr.vat-row td {
+      background: #f9fafb;
+      border-top: 1px solid #d1d5db;
+      border-bottom: 1px solid #d1d5db;
+      padding: 6px 6px;
+      font-weight: 700;
+      color: #374151;
+    }
+    .sum-label {
+      font-size: 11.5px;
+      color: #111827;
+    }
+    .sum-label span {
+      font-weight: 600;
+      color: #4b5563;
+      margin-left: 6px;
+      font-size: 11px;
+    }
+    .sum-amount {
+      text-align: right;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--red);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* 항목 추가 바 (인쇄 시 숨김) */
+    .add-row-bar {
+      margin-top: 8px;
+      display: flex;
+      justify-content: flex-start;
+      gap: 8px;
+    }
+    .add-row-btn {
+      border: 1px dashed #9ca3af;
+      background: #f9fafb;
+      color: #374151;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .add-row-btn:hover {
+      border-color: var(--navy);
+      color: var(--navy);
+      background: #eef2ff;
+    }
+
+    /* 하단 비고 */
+    .note-line {
+      margin-top: 12px;
+      font-size: 10.5px;
+      color: #4b5563;
+    }
+    .note-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 10.5px;
+      color: #4b5563;
+      outline: none;
+      padding: 2px 0;
+    }
+    .note-input:focus {
+      background: #f8fafc;
+      border-bottom: 1px dashed #94a3b8;
+    }
+
+    /* ================= 하단 서명 및 직인 ================= */
+    .signature-section {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      text-align: center;
+      page-break-inside: avoid;
+    }
+    .sig-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .sig-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #111827;
+    }
+    .sig-sub {
+      font-size: 10.5px;
+      font-style: italic;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+    .sig-space {
+      height: 112px;
+      width: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sig-dotted-line {
+      width: 190px;
+      border-bottom: 1px dashed #9ca3af;
+      margin-top: 76px;
+    }
+    .stamp-overlay {
+      position: relative;
+      width: 210px;
+      height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .stamp-svg-wrap {
+      position: absolute;
+      top: 0;
+      left: 14px;
+      width: 106px;
+      height: 106px;
+      opacity: 0.88;
+      pointer-events: none;
+    }
+    .custom-stamp-img {
+      max-width: 165px;
+      max-height: 100px;
+      object-fit: contain;
+      position: absolute;
+      top: 4px;
+      pointer-events: none;
+    }
+    .director-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #991b1b;
+      margin-top: 2px;
+      position: relative;
+      z-index: 2;
+    }
+    .director-name-input {
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #991b1b;
+      width: 180px;
+      outline: none;
+      position: relative;
+      z-index: 2;
+    }
+    .director-name-input:focus {
+      background: #fef2f2;
+      border-radius: 3px;
+    }
+
+    /* ================= 인쇄 / PDF 전용 스타일 ================= */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .workspace {
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      .sheet {
+        width: 100% !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 4mm 4mm 6mm !important;
+        box-shadow: none !important;
+      }
+      .client-input {
+        border-bottom-color: transparent !important;
+      }
+      .quote-table tbody tr:hover {
+        background: inherit !important;
+      }
+    }
+
+    /* PDF 캡처 모드 (html2pdf 실행 시 임시 적용) */
+    body.pdf-exporting .no-print {
+      display: none !important;
+    }
+    body.pdf-exporting .sheet {
+      box-shadow: none !important;
+    }
+    body.pdf-exporting .client-input {
+      border-bottom-color: transparent !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- 상단 툴바 -->
+  <div class="toolbar no-print">
+    <div class="toolbar-left">
+      <div class="toolbar-title">
+        <span>BEST WINNER VN 견적서 작성기</span>
+        <span class="toolbar-badge">WORK</span>
+      </div>
+
+      <label class="t-label">
+        VAT:
+        <select id="vat-select" class="t-select">
+          <option value="0" selected>부가세 별도 (미포함)</option>
+          <option value="8">VAT 8% 포함</option>
+          <option value="10">VAT 10% 포함</option>
+        </select>
+      </label>
+
+      <label class="t-label">
+        통화:
+        <select id="currency-select" class="t-select">
+          <option value="VNĐ" selected>VNĐ</option>
+          <option value="USD">USD</option>
+          <option value="KRW">KRW (원)</option>
+        </select>
+      </label>
+
+      <button class="t-btn" id="btn-toggle-stamp">직인 표시: ON</button>
+      <label class="t-btn" style="cursor:pointer;">
+        직인 이미지 변경
+        <input type="file" id="stamp-upload" accept="image/*" style="display:none;" />
+      </label>
+    </div>
+
+    <div class="toolbar-actions">
+      <button class="t-btn" id="btn-load-sample">예시 불러오기</button>
+      <button class="t-btn" id="btn-clear">빈 양식</button>
+      <button class="t-btn" id="btn-export-json">파일 저장</button>
+      <label class="t-btn" style="cursor:pointer;">
+        파일 열기
+        <input type="file" id="import-json" accept=".json" style="display:none;" />
+      </label>
+      <button class="t-btn green" id="btn-pdf">PDF 저장</button>
+      <button class="t-btn primary" id="btn-print">인쇄 / PDF 출력</button>
+    </div>
+  </div>
+
+  <!-- A4 견적서 본문 -->
+  <div class="workspace">
+    <div class="sheet" id="quote-sheet">
+      <!-- 상단 회사 헤더 -->
+      <header class="doc-header">
+        <div class="logo-wrap">
+          <img src="/logo.png" alt="BEST" class="logo-img" onerror="this.style.display='none'" />
+          <span class="logo-sub">WinnerVn</span>
+        </div>
+        <div class="company-info">
+          <div class="company-name">CÔNG TY TNHH BEST WINNER VN</div>
+          <div class="company-mst">MST: 0110245813</div>
+          <div class="company-addr">No 6B-LK46B khu dịch vụ phường Vạn Phúc, phường Hà Đông, thành phố Hà Nội, Việt Nam</div>
+        </div>
+      </header>
+
+      <!-- 문서 제목 및 날짜 -->
+      <div class="doc-title-block">
+        <h1 class="doc-title">BÁO GIÁ</h1>
+        <div class="doc-subtitle">QUOTATION / 견적서</div>
+        <div class="doc-date-wrap">
+          <span id="date-display">Ngày 21 tháng 12 năm 2026 (2026-12-21)</span>
+          <input type="date" id="date-input" class="date-picker-inline no-print" />
+        </div>
+      </div>
+
+      <!-- 고객 정보 -->
+      <div class="client-box">
+        <div class="client-row">
+          <div class="client-label">Khách hàng <span>(고객명) :</span></div>
+          <input type="text" id="client-name" class="client-input" placeholder="고객명 또는 회사명을 입력하세요" />
+        </div>
+        <div class="client-row">
+          <div class="client-label">Địa chỉ thi công <span>(고객 주소) :</span></div>
+          <input type="text" id="client-addr" class="client-input" placeholder="시공 현장 주소를 입력하세요" />
+        </div>
+      </div>
+
+      <!-- 통화 단위 표기 -->
+      <div class="currency-bar">
+        <span>Đơn vị tính / 통화 단위:</span>
+        <strong id="currency-display">VNĐ</strong>
+      </div>
+
+      <!-- 견적 테이블 -->
+      <table class="quote-table" id="quote-table">
+        <thead>
+          <tr>
+            <th rowspan="2" class="col-stt">STT</th>
+            <th class="col-work">Nội dung công việc</th>
+            <th class="col-mat">Vật liệu<br />chi tiết</th>
+            <th class="col-kr">Tiếng Anh / Hàn</th>
+            <th class="col-unit">ĐVT</th>
+            <th class="col-qty">Khối<br />lượng</th>
+            <th colspan="2">Đơn giá / 단가</th>
+            <th class="col-total">Thành tiền</th>
+            <th class="col-note">Ghi<br />chú</th>
+            <th rowspan="2" class="col-act no-print"></th>
+          </tr>
+          <tr class="sub-head">
+            <th>작업 내용</th>
+            <th>자재</th>
+            <th>한국어 / 영어</th>
+            <th>단위</th>
+            <th>수량</th>
+            <th class="col-price">Vật tư<br />자재</th>
+            <th class="col-price">Nhân Công<br />인건비</th>
+            <th>합계</th>
+            <th>비고</th>
+          </tr>
+        </thead>
+        <tbody id="quote-tbody"></tbody>
+        <tfoot id="quote-tfoot"></tfoot>
+      </table>
+
+      <!-- 행 추가 버튼 (인쇄 시 숨김) -->
+      <div class="add-row-bar no-print">
+        <button class="add-row-btn" id="btn-add-row">+ 항목 추가 (Thêm hạng mục)</button>
+      </div>
+
+      <!-- 하단 비고 -->
+      <div class="note-line">
+        <input type="text" id="footer-note" class="note-input"
+          value="* Ghi chú: Báo giá trên chưa bao gồm thuế GTGT (VAT). / 본 견적 금액은 부가가치세(VAT) 별도입니다." />
+      </div>
+
+      <!-- 하단 서명 및 직인 -->
+      <div class="signature-section">
+        <div class="sig-col">
+          <div class="sig-title">CÔNG TY / KHÁCH HÀNG</div>
+          <div class="sig-sub">(Ký, ghi rõ họ tên)</div>
+          <div class="sig-space">
+            <div class="sig-dotted-line"></div>
+          </div>
+        </div>
+
+        <div class="sig-col">
+          <div class="sig-title">CÔNG TY TNHH BEST WINNER VN</div>
+          <div class="sig-sub">(Ký, đóng dấu và ghi rõ họ tên)</div>
+          <div class="sig-space">
+            <div class="stamp-overlay">
+              <!-- 기본 원형 회사 직인 SVG -->
+              <div class="stamp-svg-wrap" id="default-stamp">
+                <svg viewBox="0 0 200 200" width="106" height="106" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <path id="topArc" d="M 28,100 A 72,72 0 1,1 172,100" />
+                    <path id="botArc" d="M 168,105 A 68,68 0 0,1 32,105" />
+                  </defs>
+                  <circle cx="100" cy="100" r="94" fill="none" stroke="#c81e1e" stroke-width="4.5" />
+                  <circle cx="100" cy="100" r="87" fill="none" stroke="#c81e1e" stroke-width="1.6" />
+                  <circle cx="100" cy="100" r="57" fill="none" stroke="#c81e1e" stroke-width="1.6" />
+                  <text fill="#c81e1e" font-size="13.5" font-weight="800" letter-spacing="1.2">
+                    <textPath href="#topArc" startOffset="50%" text-anchor="middle">M.S.D.N:0110245813-C.T.T.N.H.H</textPath>
+                  </text>
+                  <text fill="#c81e1e" font-size="13.5" font-weight="800" letter-spacing="1.4">
+                    <textPath href="#botArc" startOffset="50%" text-anchor="middle">★ THÀNH PHỐ HÀ NỘI ★</textPath>
+                  </text>
+                  <text x="100" y="80" text-anchor="middle" fill="#c81e1e" font-size="13.5" font-weight="800">CÔNG TY</text>
+                  <text x="100" y="96" text-anchor="middle" fill="#c81e1e" font-size="12.5" font-weight="800">TNHH</text>
+                  <text x="100" y="114" text-anchor="middle" fill="#c81e1e" font-size="14" font-weight="900">BEST WINNER</text>
+                  <text x="100" y="130" text-anchor="middle" fill="#c81e1e" font-size="12.5" font-weight="800">VN</text>
+                </svg>
+              </div>
+              <img id="custom-stamp" class="custom-stamp-img" style="display:none;" alt="직인" />
+              <div class="director-title">TỔNG GIÁM ĐỐC</div>
+              <input type="text" id="director-name" class="director-name-input" value="KIM SUNG WON" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'bestwinner_quote_v1';
+
+    const SAMPLE_ROWS = [
+      { work: 'Phá dỡ tường 100', mat: '', kr: '철거', unit: 'm²', qty: 5, matPrice: '', laborPrice: 245000, note: '' },
+      { work: 'Thi công chống thấm', mat: '', kr: '방수공사', unit: 'm²', qty: 31, matPrice: 180000, laborPrice: 70000, note: '' },
+      { work: 'Thi công lát sàn gạch', mat: '', kr: '타일공사', unit: 'm²', qty: 17, matPrice: 209250, laborPrice: 260000, note: '' },
+      { work: 'Vách kính KT 2800*700', mat: '', kr: '유리 칸막이', unit: 'm²', qty: 2, matPrice: 1890000, laborPrice: 200000, note: '' },
+      { work: 'Sửa chữa bổ sung', mat: '', kr: '마무리\n하자보수공사 금액', unit: 'lot', qty: 1, matPrice: '', laborPrice: 2500000, note: '' },
+      { work: 'Thi công cấp thoát và lắp đặt bồn tắm', mat: '', kr: '욕조설치\n급배수배관공사', unit: 'lot', qty: 1, matPrice: '', laborPrice: 6500000, note: '' },
+      { work: 'Vận chuyển rác thải', mat: '', kr: '폐기물', unit: 'lot', qty: 1, matPrice: '', laborPrice: 1500000, note: '' }
+    ];
+
+    const state = {
+      date: new Date().toISOString().slice(0, 10),
+      clientName: '',
+      clientAddr: '',
+      currency: 'VNĐ',
+      vatRate: 0,
+      showStamp: true,
+      customStampDataUrl: '',
+      directorName: 'KIM SUNG WON',
+      footerNote: '* Ghi chú: Báo giá trên chưa bao gồm thuế GTGT (VAT). / 본 견적 금액은 부가가치세(VAT) 별도입니다.',
+      rows: structuredClone(SAMPLE_ROWS)
+    };
+
+    // DOM 요소
+    const dateInput = document.getElementById('date-input');
+    const dateDisplay = document.getElementById('date-display');
+    const clientNameEl = document.getElementById('client-name');
+    const clientAddrEl = document.getElementById('client-addr');
+    const currencySelect = document.getElementById('currency-select');
+    const currencyDisplay = document.getElementById('currency-display');
+    const vatSelect = document.getElementById('vat-select');
+    const tbody = document.getElementById('quote-tbody');
+    const tfoot = document.getElementById('quote-tfoot');
+    const footerNoteEl = document.getElementById('footer-note');
+    const directorNameEl = document.getElementById('director-name');
+    const btnToggleStamp = document.getElementById('btn-toggle-stamp');
+    const defaultStampEl = document.getElementById('default-stamp');
+    const customStampEl = document.getElementById('custom-stamp');
+
+    function parseNum(v) {
+      if (v === '' || v === null || v === undefined) return 0;
+      const n = Number(String(v).replace(/,/g, '').trim());
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function formatNum(v) {
+      if (v === '' || v === null || v === undefined) return '';
+      const n = parseNum(v);
+      if (!n && String(v).trim() === '') return '';
+      return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function updateDateDisplay(isoDate) {
+      if (!isoDate) return;
+      const [y, m, d] = isoDate.split('-');
+      dateDisplay.textContent = `Ngày ${d} tháng ${m} năm ${y} (${isoDate})`;
+    }
+
+    function autoResizeTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        Object.assign(state, parsed);
+        if (!Array.isArray(state.rows) || state.rows.length === 0) {
+          state.rows = structuredClone(SAMPLE_ROWS);
+        }
+      } catch (e) {}
+    }
+
+    function updateStampUI() {
+      btnToggleStamp.textContent = `직인 표시: ${state.showStamp ? 'ON' : 'OFF'}`;
+      if (!state.showStamp) {
+        defaultStampEl.style.display = 'none';
+        customStampEl.style.display = 'none';
+      } else if (state.customStampDataUrl) {
+        defaultStampEl.style.display = 'none';
+        customStampEl.src = state.customStampDataUrl;
+        customStampEl.style.display = 'block';
+      } else {
+        defaultStampEl.style.display = 'block';
+        customStampEl.style.display = 'none';
+      }
+    }
+
+    function calcSubtotal() {
+      return state.rows.reduce((acc, r) => {
+        const qty = parseNum(r.qty);
+        const unitSum = parseNum(r.matPrice) + parseNum(r.laborPrice);
+        return acc + qty * unitSum;
+      }, 0);
+    }
+
+    function renderTotals() {
+      const sub = calcSubtotal();
+      const vatRate = Number(state.vatRate) || 0;
+      const vatAmt = Math.round(sub * (vatRate / 100));
+      const grand = sub + vatAmt;
+
+      let html = `
+        <tr class="${vatRate === 0 ? 'sum-row' : 'vat-row'}">
+          <td colspan="8" class="sum-label">
+            TỔNG GIÁ TRỊ CHƯA BAO GỒM VAT <span>(부가세 별도 합계)</span>
+          </td>
+          <td class="sum-amount" style="${vatRate > 0 ? 'color:#111827;font-size:12px;' : ''}">${formatNum(sub)}</td>
+          <td></td>
+          <td class="col-act no-print"></td>
+        </tr>
+      `;
+
+      if (vatRate > 0) {
+        html += `
+          <tr class="vat-row">
+            <td colspan="8" class="sum-label">
+              THUẾ GTGT (VAT ${vatRate}%) <span>(부가가치세 ${vatRate}%)</span>
+            </td>
+            <td class="sum-amount" style="color:#374151;font-size:12px;">${formatNum(vatAmt)}</td>
+            <td></td>
+            <td class="col-act no-print"></td>
+          </tr>
+          <tr class="sum-row">
+            <td colspan="8" class="sum-label">
+              TỔNG CỘNG ĐÃ BAO GỒM VAT <span>(부가세 포함 총 합계)</span>
+            </td>
+            <td class="sum-amount">${formatNum(grand)}</td>
+            <td></td>
+            <td class="col-act no-print"></td>
+          </tr>
+        `;
+      }
+      tfoot.innerHTML = html;
+    }
+
+    function renderRows() {
+      tbody.innerHTML = '';
+      state.rows.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        const rowTotal = parseNum(row.qty) * (parseNum(row.matPrice) + parseNum(row.laborPrice));
+
+        tr.innerHTML = `
+          <td class="col-stt">${idx + 1}</td>
+          <td class="col-work"><textarea rows="1" class="cell-textarea" data-field="work" data-idx="${idx}">${row.work || ''}</textarea></td>
+          <td class="col-mat"><textarea rows="1" class="cell-textarea" data-field="mat" data-idx="${idx}">${row.mat || ''}</textarea></td>
+          <td class="col-kr"><textarea rows="1" class="cell-textarea" data-field="kr" data-idx="${idx}">${row.kr || ''}</textarea></td>
+          <td class="col-unit"><input type="text" class="cell-input center" data-field="unit" data-idx="${idx}" value="${row.unit || ''}" /></td>
+          <td class="col-qty"><input type="text" class="cell-input right num-field" data-field="qty" data-idx="${idx}" value="${row.qty !== '' && row.qty !== undefined ? row.qty : ''}" /></td>
+          <td class="col-price"><input type="text" class="cell-input right num-field" data-field="matPrice" data-idx="${idx}" value="${row.matPrice !== '' && row.matPrice !== undefined ? formatNum(row.matPrice) : ''}" /></td>
+          <td class="col-price"><input type="text" class="cell-input right num-field" data-field="laborPrice" data-idx="${idx}" value="${row.laborPrice !== '' && row.laborPrice !== undefined ? formatNum(row.laborPrice) : ''}" /></td>
+          <td class="col-total"><span class="cell-total-text" id="row-total-${idx}">${rowTotal > 0 ? formatNum(rowTotal) : ''}</span></td>
+          <td class="col-note"><textarea rows="1" class="cell-textarea" data-field="note" data-idx="${idx}">${row.note || ''}</textarea></td>
+          <td class="col-act no-print"><button class="row-del-btn" title="행 삭제" data-del="${idx}">×</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // textarea 자동 높이 맞춤
+      tbody.querySelectorAll('textarea').forEach(autoResizeTextarea);
+      renderTotals();
+    }
+
+    function syncAllUI() {
+      dateInput.value = state.date;
+      updateDateDisplay(state.date);
+      clientNameEl.value = state.clientName || '';
+      clientAddrEl.value = state.clientAddr || '';
+      currencySelect.value = state.currency || 'VNĐ';
+      currencyDisplay.textContent = state.currency || 'VNĐ';
+      vatSelect.value = String(state.vatRate || 0);
+      footerNoteEl.value = state.footerNote || '';
+      directorNameEl.value = state.directorName || 'KIM SUNG WON';
+      updateStampUI();
+      renderRows();
+    }
+
+    // 이벤트 바인딩
+    tbody.addEventListener('input', (e) => {
+      const el = e.target;
+      const idx = Number(el.dataset.idx);
+      const field = el.dataset.field;
+      if (Number.isNaN(idx) || !field) return;
+
+      if (el.tagName === 'TEXTAREA') autoResizeTextarea(el);
+
+      if (el.classList.contains('num-field')) {
+        const clean = el.value.replace(/[^0-9.]/g, '');
+        state.rows[idx][field] = clean === '' ? '' : clean;
+        const r = state.rows[idx];
+        const total = parseNum(r.qty) * (parseNum(r.matPrice) + parseNum(r.laborPrice));
+        const totalSpan = document.getElementById(`row-total-${idx}`);
+        if (totalSpan) totalSpan.textContent = total > 0 ? formatNum(total) : '';
+        renderTotals();
+      } else {
+        state.rows[idx][field] = el.value;
+      }
+      saveState();
+    });
+
+    tbody.addEventListener('blur', (e) => {
+      const el = e.target;
+      if (el.classList.contains('num-field') && el.dataset.field !== 'qty') {
+        el.value = el.value.trim() === '' ? '' : formatNum(el.value);
+      }
+    }, true);
+
+    tbody.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-del]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.del);
+      if (state.rows.length <= 1) {
+        state.rows[0] = { work: '', mat: '', kr: '', unit: '', qty: '', matPrice: '', laborPrice: '', note: '' };
+      } else {
+        state.rows.splice(idx, 1);
+      }
+      renderRows();
+      saveState();
+    });
+
+    document.getElementById('btn-add-row').addEventListener('click', () => {
+      state.rows.push({ work: '', mat: '', kr: '', unit: 'm²', qty: 1, matPrice: '', laborPrice: '', note: '' });
+      renderRows();
+      saveState();
+    });
+
+    dateInput.addEventListener('change', () => {
+      state.date = dateInput.value;
+      updateDateDisplay(state.date);
+      saveState();
+    });
+
+    clientNameEl.addEventListener('input', () => { state.clientName = clientNameEl.value; saveState(); });
+    clientAddrEl.addEventListener('input', () => { state.clientAddr = clientAddrEl.value; saveState(); });
+    footerNoteEl.addEventListener('input', () => { state.footerNote = footerNoteEl.value; saveState(); });
+    directorNameEl.addEventListener('input', () => { state.directorName = directorNameEl.value; saveState(); });
+
+    currencySelect.addEventListener('change', () => {
+      state.currency = currencySelect.value;
+      currencyDisplay.textContent = state.currency;
+      saveState();
+    });
+
+    vatSelect.addEventListener('change', () => {
+      state.vatRate = Number(vatSelect.value);
+      if (state.vatRate === 0) {
+        state.footerNote = '* Ghi chú: Báo giá trên chưa bao gồm thuế GTGT (VAT). / 본 견적 금액은 부가가치세(VAT) 별도입니다.';
+      } else {
+        state.footerNote = `* Ghi chú: Báo giá trên đã bao gồm thuế GTGT (VAT ${state.vatRate}%). / 본 견적 금액은 부가가치세(VAT ${state.vatRate}%) 포함입니다.`;
+      }
+      footerNoteEl.value = state.footerNote;
+      renderTotals();
+      saveState();
+    });
+
+    btnToggleStamp.addEventListener('click', () => {
+      state.showStamp = !state.showStamp;
+      updateStampUI();
+      saveState();
+    });
+
+    document.getElementById('stamp-upload').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.customStampDataUrl = reader.result;
+        state.showStamp = true;
+        updateStampUI();
+        saveState();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btn-load-sample').addEventListener('click', () => {
+      state.rows = structuredClone(SAMPLE_ROWS);
+      renderRows();
+      saveState();
+    });
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      if (!confirm('입력된 내용을 모두 지우고 빈 견적서로 초기화할까요?')) return;
+      state.clientName = '';
+      state.clientAddr = '';
+      state.rows = Array.from({ length: 5 }, () => ({
+        work: '', mat: '', kr: '', unit: '', qty: '', matPrice: '', laborPrice: '', note: ''
+      }));
+      syncAllUI();
+      saveState();
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      const safeName = (state.clientName || 'quotation').replace(/[\\/:*?"<>|]/g, '_');
+      a.href = URL.createObjectURL(blob);
+      a.download = `BEST_WINNER_견적서_${state.date}_${safeName}.json`;
+      a.click();
+    });
+
+    document.getElementById('import-json').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          Object.assign(state, data);
+          syncAllUI();
+          saveState();
+        } catch (err) {
+          alert('올바른 견적서 JSON 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // 인쇄 / 브라우저 PDF 출력
+    document.getElementById('btn-print').addEventListener('click', () => {
+      window.print();
+    });
+
+    // 원클릭 PDF 바로 저장
+    document.getElementById('btn-pdf').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-pdf');
+      if (typeof html2pdf === 'undefined') {
+        window.print();
+        return;
+      }
+      const origText = btn.textContent;
+      btn.textContent = 'PDF 생성 중...';
+      btn.disabled = true;
+      document.body.classList.add('pdf-exporting');
+
+      const safeName = (state.clientName || 'BEST_WINNER_VN').replace(/[\\/:*?"<>|]/g, '_');
+      const filename = `BAO_GIA_${state.date}_${safeName}.pdf`;
+      const element = document.getElementById('quote-sheet');
+
+      try {
+        await html2pdf().set({
+          margin: [6, 6, 6, 6],
+          filename,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, letterRendering: true, scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).from(element).save();
+      } catch (err) {
+        window.print();
+      } finally {
+        document.body.classList.remove('pdf-exporting');
+        btn.textContent = origText;
+        btn.disabled = false;
+      }
+    });
+
+    // 초기 실행
+    loadState();
+    syncAllUI();
+  </script>
+</body>
+</html>
