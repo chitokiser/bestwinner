@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
   <style>
     :root {
       --navy: #1f2e42;
@@ -519,9 +520,24 @@
     }
 
     body.pdf-exporting .no-print { display: none !important; }
-    body.pdf-exporting .sheet { box-shadow: none !important; padding: 5mm 7mm !important; }
+    body.pdf-exporting .workspace { padding: 0 !important; justify-content: flex-start !important; background: #fff !important; }
+    body.pdf-exporting .sheet {
+      width: 794px !important;
+      min-height: auto !important;
+      margin: 0 !important;
+      padding: 24px 28px 26px !important;
+      box-shadow: none !important;
+    }
     body.pdf-exporting .client-input { border-bottom-color: transparent !important; }
     body.pdf-exporting .cell-input, body.pdf-exporting .cell-textarea { border-color: transparent !important; }
+    .pdf-clone-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      line-height: 1.28;
+      display: block;
+      width: 100%;
+    }
   </style>
 </head>
 <body>
@@ -1200,32 +1216,120 @@
       syncAllUI();
     });
 
+    // PDF/인쇄 시 input·textarea 잘림 방지를 위해 자동 줄바꿈 div로 임시 변환
+    function replaceInputsForExport(root) {
+      const restored = [];
+      root.querySelectorAll('textarea, input[type="text"]').forEach((el) => {
+        if (el.classList.contains('no-print') || el.offsetParent === null) return;
+        const cs = window.getComputedStyle(el);
+        const div = document.createElement('div');
+        div.className = 'pdf-clone-text';
+        div.textContent = el.value || '';
+        div.style.fontSize = cs.fontSize;
+        div.style.fontWeight = cs.fontWeight;
+        div.style.color = cs.color;
+        div.style.textAlign = cs.textAlign;
+        div.style.padding = cs.padding;
+        div.style.fontVariantNumeric = 'tabular-nums';
+        el.style.display = 'none';
+        el.parentNode.insertBefore(div, el.nextSibling);
+        restored.push({ el, div });
+      });
+      return () => {
+        restored.forEach(({ el, div }) => {
+          div.remove();
+          el.style.display = '';
+        });
+      };
+    }
+
+    let cleanupPrint = null;
+    window.addEventListener('beforeprint', () => {
+      cleanupPrint = replaceInputsForExport(document.getElementById('quote-sheet'));
+    });
+    window.addEventListener('afterprint', () => {
+      if (cleanupPrint) { cleanupPrint(); cleanupPrint = null; }
+    });
+
     document.getElementById('btn-print').addEventListener('click', () => { window.print(); });
 
     document.getElementById('btn-pdf').addEventListener('click', async () => {
       const btn = document.getElementById('btn-pdf');
-      if (typeof html2pdf === 'undefined') { window.print(); return; }
+      if (typeof window.html2canvas === 'undefined' || !window.jspdf?.jsPDF) {
+        window.print();
+        return;
+      }
       const origText = btn.textContent;
       btn.textContent = 'PDF 생성 중...';
       btn.disabled = true;
-      document.body.classList.add('pdf-exporting');
 
-      const safeName = (state.clientName || 'Saehan_Package_Vina').replace(/[\\/:*?"<>|]/g, '_');
-      const filename = `BAO_GIA_${safeName}_${state.date}.pdf`;
+      const prevScrollY = window.scrollY;
+      window.scrollTo(0, 0);
+      document.body.classList.add('pdf-exporting');
       const element = document.getElementById('quote-sheet');
+      const restoreInputs = replaceInputsForExport(element);
+
+      // 레이아웃 재계산 대기
+      await new Promise((r) => setTimeout(r, 80));
+
+      const safeName = (state.clientName || 'BEST_WINNER_VN').replace(/[\\/:*?"<>|]/g, '_');
+      const filename = `BAO_GIA_${safeName}_${state.date}.pdf`;
 
       try {
-        await html2pdf().set({
-          margin: [4, 4, 4, 4],
-          filename,
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, letterRendering: true, scrollY: 0 },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        }).from(element).save();
+        const canvas = await window.html2canvas(element, {
+          scale: 2.2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          scrollX: 0,
+          scrollY: 0,
+          width: element.offsetWidth,
+          height: element.scrollHeight,
+          windowWidth: element.offsetWidth,
+          windowHeight: element.scrollHeight
+        });
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageW = 210;
+        const pageH = 297;
+        const margin = 7;
+        const maxW = pageW - margin * 2; // 196mm
+        const maxH = pageH - margin * 2; // 283mm
+
+        let imgW = maxW;
+        let imgH = (canvas.height * imgW) / canvas.width;
+
+        if (imgH <= maxH * 1.28) {
+          // A4 1페이지에 여백 포함해 잘림 없이 비율 유지 맞춤
+          if (imgH > maxH) {
+            imgH = maxH;
+            imgW = (canvas.width * imgH) / canvas.height;
+          }
+          const x = (pageW - imgW) / 2;
+          pdf.addImage(imgData, 'JPEG', x, margin, imgW, imgH);
+        } else {
+          // 30항목 이상 아주 긴 견적서일 때만 다중 페이지 분할
+          let heightLeft = imgH;
+          let y = margin;
+          pdf.addImage(imgData, 'JPEG', margin, y, imgW, imgH);
+          heightLeft -= maxH;
+          while (heightLeft > 0) {
+            y = heightLeft - imgH + margin;
+            pdf.addPage();
+            pdf.addImage(imgData, 'JPEG', margin, y, imgW, imgH);
+            heightLeft -= maxH;
+          }
+        }
+
+        pdf.save(filename);
       } catch (err) {
+        console.error(err);
         window.print();
       } finally {
+        restoreInputs();
         document.body.classList.remove('pdf-exporting');
+        window.scrollTo(0, prevScrollY);
         btn.textContent = origText;
         btn.disabled = false;
       }
