@@ -256,6 +256,16 @@
       <button class="toggle-btn on" id="toggle-lights">간접조명 ON</button>
     </div>
 
+    <div class="control-row" style="margin-top:10px;margin-bottom:4px;">
+      <span class="control-label">템바보드 색상</span>
+      <span class="control-val" id="temba-color-val">다크 월넛</span>
+    </div>
+    <div class="toggle-row" style="margin-top:0;">
+      <button class="toggle-btn on" id="btn-temba-walnut">다크 월넛</button>
+      <button class="toggle-btn" id="btn-temba-oak">내추럴 오크</button>
+      <button class="toggle-btn" id="btn-temba-white">화이트</button>
+    </div>
+
     <div class="hint">
       좌클릭 드래그: 회전 · 휠: 확대/축소 · 우클릭 드래그: 이동<br/>
       도면 실측 치수(1m = 1,000mm)로 정확히 모델링됨
@@ -649,8 +659,88 @@
       scene.add(g);
     }
 
-    // D1 (북쪽 벽 X: 1.5, Z: 0)
-    createFlushDoor(D1_START + D1_W / 2, -0.02, 0);
+    // D1 전용: 12mm 강화유리 여닫이 문 (좌측 북서쪽 X: 1.5, Z: 0)
+    function createGlassSingleDoor(x, z, rotY) {
+      const g = new THREE.Group();
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, metalness: 0.88, roughness: 0.18 });
+      const d1GlassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xdcf0f7,
+        transparent: true,
+        opacity: 0.34,
+        roughness: 0.06,
+        metalness: 0.12,
+        reflectivity: 0.92
+      });
+
+      // 슬림 다크 알루미늄 외곽 문틀
+      const topF = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.05, 0.22), frameMat);
+      topF.position.set(0, DOOR_H + 0.025, 0);
+      g.add(topF);
+      const leftF = new THREE.Mesh(new THREE.BoxGeometry(0.045, DOOR_H, 0.22), frameMat);
+      leftF.position.set(-0.497, DOOR_H / 2, 0);
+      g.add(leftF);
+      const rightF = new THREE.Mesh(new THREE.BoxGeometry(0.045, DOOR_H, 0.22), frameMat);
+      rightF.position.set(0.497, DOOR_H / 2, 0);
+      g.add(rightF);
+
+      // 12mm 강화유리 도어 판재
+      const glassLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.94, DOOR_H - 0.02, 0.016), d1GlassMat);
+      glassLeaf.position.set(0, DOOR_H / 2, 0.02);
+      g.add(glassLeaf);
+
+      // 유리 테두리 얇은 실버 엣지라인 (유리 윤곽 시인성 강화)
+      const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.94, DOOR_H - 0.02, 0.016));
+      const edgeLine = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: 0x94b8c8 }));
+      edgeLine.position.copy(glassLeaf.position);
+      g.add(edgeLine);
+
+      // 상·하단 스테인리스 패치 피팅 (힌지/플로어힌지)
+      const patchTop = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.055, 0.032), steelMat);
+      patchTop.position.set(-0.38, DOOR_H - 0.035, 0.02);
+      g.add(patchTop);
+      const patchBot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.055, 0.032), steelMat);
+      patchBot.position.set(-0.38, 0.035, 0.02);
+      g.add(patchBot);
+
+      // 스테인리스 H형 수직 당김 손잡이 (양면)
+      for (const hz of [0.065, -0.025]) {
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.62, 14), steelMat);
+        bar.position.set(0.35, 1.05, hz);
+        g.add(bar);
+      }
+      for (const hy of [0.84, 1.26]) {
+        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.09, 10), steelMat);
+        stand.rotation.x = Math.PI / 2;
+        stand.position.set(0.35, hy, 0.02);
+        g.add(stand);
+      }
+
+      // 유리문 뒤쪽 밝은 복도 배경 공간 (유리 투명감 표현)
+      const backHallFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.08, 1.5),
+        new THREE.MeshStandardMaterial({ color: 0xdce1e6, roughness: 0.6 })
+      );
+      backHallFloor.position.set(0, -0.04, -0.82);
+      g.add(backHallFloor);
+
+      const backHallWall = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, CEIL_H, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.85 })
+      );
+      backHallWall.position.set(0, CEIL_H / 2, -1.55);
+      g.add(backHallWall);
+
+      const hallLight = new THREE.PointLight(0xffffff, 4.5, 4.0, 1.6);
+      hallLight.position.set(0, 2.5, -0.7);
+      g.add(hallLight);
+
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+      scene.add(g);
+    }
+
+    // D1 (좌측 북서쪽 X: 1.5, Z: 0 — 12mm 강화유리 여닫이 문)
+    createGlassSingleDoor(D1_START + D1_W / 2, -0.02, 0);
     // D2 (동쪽 벽 X: 16.3, Z: 3.2)
     createFlushDoor(ROOM_W + 0.02, D2_START + D2_W / 2, -Math.PI / 2);
 
@@ -1198,6 +1288,44 @@
       e.target.classList.toggle('on', on);
       e.target.textContent = on ? '간접조명 ON' : '간접조명 OFF';
     });
+
+    // 템바보드 색상 실시간 전환 (다크 월넛 / 내추럴 오크 / 화이트)
+    const lightOakTembaTex = createWoodTexture('#c8a27a', '#8c6139', false);
+    const tembaColorVal = document.getElementById('temba-color-val');
+    const tembaBtns = {
+      walnut: document.getElementById('btn-temba-walnut'),
+      oak: document.getElementById('btn-temba-oak'),
+      white: document.getElementById('btn-temba-white')
+    };
+
+    function setTembaColor(mode) {
+      Object.entries(tembaBtns).forEach(([k, b]) => b.classList.toggle('on', k === mode));
+      if (mode === 'walnut') {
+        tembaWalnutMat.map = walnutTexV;
+        tembaWalnutMat.color.setHex(0xffffff);
+        tembaWalnutMat.roughness = 0.50;
+        tembaWalnutBackMat.color.setHex(0x23150c);
+        tembaColorVal.textContent = '다크 월넛';
+      } else if (mode === 'oak') {
+        tembaWalnutMat.map = lightOakTembaTex;
+        tembaWalnutMat.color.setHex(0xffffff);
+        tembaWalnutMat.roughness = 0.54;
+        tembaWalnutBackMat.color.setHex(0x8a6440);
+        tembaColorVal.textContent = '내추럴 오크';
+      } else {
+        tembaWalnutMat.map = null;
+        tembaWalnutMat.color.setHex(0xf4f6f8);
+        tembaWalnutMat.roughness = 0.45;
+        tembaWalnutBackMat.color.setHex(0xdce1e7);
+        tembaColorVal.textContent = '화이트';
+      }
+      tembaWalnutMat.needsUpdate = true;
+      tembaWalnutBackMat.needsUpdate = true;
+    }
+
+    tembaBtns.walnut.addEventListener('click', () => setTembaColor('walnut'));
+    tembaBtns.oak.addEventListener('click', () => setTembaColor('oak'));
+    tembaBtns.white.addEventListener('click', () => setTembaColor('white'));
 
     document.getElementById('btn-capture').addEventListener('click', () => {
       renderer.render(scene, camera);
