@@ -841,6 +841,163 @@
     createPottedPlant(ART_START + ART_W + 0.42, 0.36);
 
     // =========================================================================
+    // 8-2. 템바보드 시공 (좌측 갈색 H1200 / 우측 북동쪽 화이트 H1200 + 600공간 + H600+하향LED)
+    // =========================================================================
+    const tembaLedGroup = new THREE.Group();
+    const tembaLights = [];
+
+    // 하향 간접조명 월워시(Wall-wash) 그라데이션 텍스처
+    function createDownGlowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 256;
+      const ctx = c.getContext('2d');
+      const grd = ctx.createLinearGradient(0, 0, 0, 256);
+      grd.addColorStop(0.0, 'rgba(255, 224, 158, 0.78)');
+      grd.addColorStop(0.22, 'rgba(255, 220, 150, 0.42)');
+      grd.addColorStop(0.65, 'rgba(255, 215, 145, 0.12)');
+      grd.addColorStop(1.0, 'rgba(255, 215, 145, 0.0)');
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, 64, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    const downGlowTex = createDownGlowTexture();
+    const downGlowMat = new THREE.MeshBasicMaterial({
+      map: downGlowTex,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+
+    // 우측 화이트 템바 재질 (깔끔한 매트 화이트 세로 리브)
+    const whiteTembaMat = new THREE.MeshStandardMaterial({ color: 0xf5f6f8, roughness: 0.48, metalness: 0.03 });
+    const whiteBackMat = new THREE.MeshStandardMaterial({ color: 0xe2e6eb, roughness: 0.72 });
+
+    // 좌측 갈색 템바 재질 (따뜻한 내추럴 브라운 우드 결)
+    const brownWoodTex = createWoodTexture('#9b6c43', '#5c3618', false);
+    const brownTembaMat = new THREE.MeshStandardMaterial({ map: brownWoodTex, roughness: 0.56, metalness: 0.04 });
+    const brownBackMat = new THREE.MeshStandardMaterial({ color: 0x5c3a1e, roughness: 0.75 });
+
+    /**
+     * 벽면 세그먼트에 3D 입체 템바보드 생성
+     * @param {number} x1, z1, x2, z2 - 벽면 선분 시작/끝 (안쪽 표면 기준)
+     * @param {number} yBot, height - 시작 높이, 템바 높이 (m)
+     * @param {string} style - 'white' | 'brown'
+     * @param {boolean} withDownLed - 하단에 아래로 향한 간접조명 매립 여부
+     */
+    function addTembaBoard(x1, z1, x2, z2, yBot, height, style = 'white', withDownLed = false) {
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.05) return;
+
+      const group = new THREE.Group();
+      const angle = -Math.atan2(dz, dx);
+      group.position.set((x1 + x2) / 2, yBot, (z1 + z2) / 2);
+      group.rotation.y = angle;
+
+      const isWhite = style === 'white';
+      const ribMat = isWhite ? whiteTembaMat : brownTembaMat;
+      const backMat = isWhite ? whiteBackMat : brownBackMat;
+
+      // 뒷판 (두께 12mm)
+      const backMesh = new THREE.Mesh(new THREE.BoxGeometry(len, height, 0.012), backMat);
+      backMesh.position.set(0, height / 2, 0.006);
+      backMesh.receiveShadow = true;
+      group.add(backMesh);
+
+      // 세로 입체 템바 리브 (InstancedMesh로 고성능 3D 입체감 구현)
+      const pitch = isWhite ? 0.046 : 0.054;
+      const count = Math.max(1, Math.floor(len / pitch));
+      const ribGeo = isWhite
+        ? new THREE.BoxGeometry(0.024, height - 0.016, 0.022)
+        : new THREE.CylinderGeometry(0.019, 0.019, height - 0.016, 10, 1, false, -Math.PI / 2, Math.PI);
+
+      const inst = new THREE.InstancedMesh(ribGeo, ribMat, count);
+      inst.castShadow = true;
+      inst.receiveShadow = true;
+      const dummy = new THREE.Object3D();
+      const startX = -len / 2 + (len - (count - 1) * pitch) / 2;
+      for (let i = 0; i < count; i++) {
+        dummy.position.set(startX + i * pitch, height / 2, isWhite ? 0.022 : 0.012);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      group.add(inst);
+
+      // 상단 마감 몰딩(캡)
+      const capTop = new THREE.Mesh(new THREE.BoxGeometry(len + 0.004, 0.018, 0.036), ribMat);
+      capTop.position.set(0, height - 0.009, 0.018);
+      group.add(capTop);
+
+      // 하단 마감 몰딩 (상단 600 템바처럼 공중에 떠 있는 경우)
+      if (yBot > 0.05) {
+        const capBot = new THREE.Mesh(new THREE.BoxGeometry(len + 0.004, 0.016, 0.036), ribMat);
+        capBot.position.set(0, 0.008, 0.018);
+        group.add(capBot);
+      }
+
+      // 아래로 향한 매립 간접조명 (상단 600 템바 하단 -> 아래 600 빈 공간 조사)
+      if (withDownLed) {
+        const ledBar = new THREE.Mesh(new THREE.BoxGeometry(len - 0.04, 0.012, 0.018), ledMat);
+        ledBar.position.set(0, -0.004, 0.022);
+        const ledWrap = new THREE.Group();
+        ledWrap.position.copy(group.position);
+        ledWrap.rotation.copy(group.rotation);
+        ledWrap.add(ledBar);
+
+        // 아래 600mm 빈 벽을 은은하게 비추는 하향 월워시 광원 플레인
+        const glowPlane = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.58), downGlowMat);
+        glowPlane.position.set(0, -0.295, 0.014);
+        ledWrap.add(glowPlane);
+        tembaLedGroup.add(ledWrap);
+
+        // 실제 3D 공간 반사광 PointLight (2.2m 간격)
+        const lightCount = Math.max(1, Math.round(len / 2.2));
+        for (let k = 0; k < lightCount; k++) {
+          const t = (k + 0.5) / lightCount;
+          const lx = x1 + dx * t;
+          const lz = z1 + dz * t;
+          // 벽 안쪽 법선 방향으로 0.16m 띄움
+          const nx = -dz / len;
+          const nz = dx / len;
+          const pt = new THREE.PointLight(0xffe0a3, 3.2, 2.8, 1.8);
+          pt.position.set(lx + nx * 0.16, yBot - 0.12, lz + nz * 0.16);
+          scene.add(pt);
+          tembaLights.push(pt);
+        }
+      }
+
+      scene.add(group);
+    }
+
+    // -------------------------------------------------------------------------
+    // [우측 북동쪽 빈 벽] 하얀색 템바보드: 0~1200 템바 / 1200~1800 빈공간 / 1800~2400 템바+하향LED
+    // -------------------------------------------------------------------------
+    // 1) 북쪽 벽 우측 구간 (X: 11.15 ~ 16.3, Z = 0, 안쪽 방향 +Z)
+    addTembaBoard(ART_START + ART_W + 0.04, 0.005, ROOM_W - 0.01, 0.005, 0, 1.2, 'white', false);
+    addTembaBoard(ART_START + ART_W + 0.04, 0.005, ROOM_W - 0.01, 0.005, 1.8, 0.6, 'white', true);
+
+    // 2) 동쪽 벽 북쪽 구간 (X = 16.3, Z: 0 ~ 2.7 D2 문 앞까지, 안쪽 방향 -X)
+    addTembaBoard(ROOM_W - 0.005, 0.01, ROOM_W - 0.005, D2_START - 0.03, 0, 1.2, 'white', false);
+    addTembaBoard(ROOM_W - 0.005, 0.01, ROOM_W - 0.005, D2_START - 0.03, 1.8, 0.6, 'white', true);
+
+    // -------------------------------------------------------------------------
+    // [좌측 빈 벽] 갈색(브라운 우드) 템바보드: 아래 0~1200만 시공 (D1 문 제외)
+    // -------------------------------------------------------------------------
+    // 1) 서쪽 막힌 벽 (X = 0, Z: 2.7 ~ 0, 안쪽 방향 +X)
+    addTembaBoard(0.005, WEST_SOLID_D - 0.01, 0.005, 0.01, 0, 1.2, 'brown', false);
+    // 2) 북쪽 벽 좌측 끝 ~ D1 왼쪽 (X: 0 ~ 1.0, Z = 0)
+    addTembaBoard(0.01, 0.005, D1_START - 0.03, 0.005, 0, 1.2, 'brown', false);
+    // 3) 북쪽 벽 D1 오른쪽 ~ 아트월 왼쪽 끝 (X: 2.0 ~ 5.15, Z = 0)
+    addTembaBoard(D1_START + D1_W + 0.03, 0.005, ART_START - 0.04, 0.005, 0, 1.2, 'brown', false);
+
+    scene.add(tembaLedGroup);
+
+    // =========================================================================
     // 9. 조명 구성 (자연광 + 실내 다운라이트 + 아트월 간접조명/스포트라이트)
     // =========================================================================
     const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0xb8c0cc, 0.95);
@@ -926,6 +1083,15 @@
     addDimLine(15.9, 0.06, 3.7, 15.9, 5.0, '1,300', 0x059669, '#047857');
     // 기존 사무실 깊이
     addDimLine(-2.2, 0.06, 3.85, 0, 3.85, '기존사무실 2,200', 0x64748b, '#334155');
+    // 템바보드 높이 가이드 라벨
+    const spRight1 = makeTextSprite('화이트 템바 1200', '#0369a1');
+    spRight1.position.set(13.8, 0.6, 0.12); dimGroup.add(spRight1);
+    const spRight2 = makeTextSprite('600 빈공간', '#475569');
+    spRight2.position.set(13.8, 1.5, 0.12); dimGroup.add(spRight2);
+    const spRight3 = makeTextSprite('화이트 600+하향LED', '#b45309');
+    spRight3.position.set(13.8, 2.1, 0.12); dimGroup.add(spRight3);
+    const spLeft1 = makeTextSprite('갈색 템바 1200', '#78350f');
+    spLeft1.position.set(3.55, 0.6, 0.12); dimGroup.add(spLeft1);
 
     scene.add(dimGroup);
 
@@ -1034,7 +1200,9 @@
     document.getElementById('toggle-lights').addEventListener('click', (e) => {
       const on = !ledGroup.visible;
       ledGroup.visible = on;
+      tembaLedGroup.visible = on;
       artLights.forEach(l => l.visible = on);
+      tembaLights.forEach(l => l.visible = on);
       e.target.classList.toggle('on', on);
       e.target.textContent = on ? '간접조명 ON' : '간접조명 OFF';
     });
