@@ -315,6 +315,17 @@
     }
     .quote-table tbody tr:nth-child(even) { background: #fcfcfd; }
     .quote-table tbody tr:hover { background: #eff6ff; }
+    .quote-table tbody tr.section-row td {
+      background: #e6f2e8 !important;
+      font-weight: 800;
+      color: #14532d;
+      padding: 4px 4px;
+    }
+    .quote-table tbody tr.section-row .cell-input,
+    .quote-table tbody tr.section-row .cell-textarea {
+      font-weight: 800;
+      color: #14532d;
+    }
 
     .col-stt { width: 24px; text-align: center; color: #4b5563; font-weight: 600; }
     .col-work { width: 18.5%; }
@@ -722,6 +733,7 @@
       <!-- 행 추가 버튼 (인쇄 시 숨김) -->
       <div class="add-row-bar no-print">
         <button class="add-row-btn" id="btn-add-row">+ 항목 추가 (Thêm hạng mục)</button>
+        <button class="add-row-btn" id="btn-add-section" style="border-color:#15803d;color:#15803d;background:#f0fdf4;">+ 구역 헤더 추가</button>
         <span style="font-size:11px;color:#6b7280;">※ 행 오른쪽 ↑↓ 버튼으로 순서 변경, × 버튼으로 삭제 가능</span>
       </div>
 
@@ -786,11 +798,53 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'bestwinner_saehan_quote_v2_35pct';
+    const STORAGE_KEY = 'bestwinner_quote_v3_keangnam';
 
-    // Saehan Package Vina 견적서 (기존 19항목 전체 +35% 적용 + 20번 별도 15,000,000 VNĐ 추가)
+    // [기본 1] 경남 17층 (Keangnam 17층) — 합계 106,962,610 VNĐ (원본 PDF 100% 일치)
+    const KEANGNAM_DATA = {
+      date: '2026-12-22',
+      clientName: 'Keangnam 17층 (경남 17층)',
+      clientAddr: 'Keangnam Landmark 72, Tầng 17 (경남 랜드마크 17층)',
+      currency: 'VNĐ',
+      vatRate: 0,
+      showStamp: true,
+      customStampDataUrl: '',
+      directorName: 'KIM SUNG WON',
+      footerNote: '* Ghi chú: Báo giá trên chưa bao gồm thuế GTGT (VAT). / 본 견적 금액은 부가가치세(VAT) 별도입니다.',
+      rows: [
+        { isSection: true, stt: 'I', work: 'KHU VỰC BẾP+PHÒNG GIẶT', kr: '주방, 세탁실 구역' },
+        { work: 'Sàn gỗ phòng bếp', mat: 'Dongwha', kr: '나무 바닥', unit: 'm²', qty: 10, matPrice: 545790, laborPrice: 90400, note: '' },
+        { work: 'Nẹp chân tường', mat: '', kr: '몰딩', unit: 'md', qty: 6, matPrice: 50850, laborPrice: 16950, note: '' },
+        { work: 'Dán film thay tấm khu bếp', mat: '', kr: '주방 옆 판교환 필림', unit: 'ea', qty: 1, matPrice: '', laborPrice: 1500000, note: '' },
+
+        { isSection: true, stt: 'II', work: 'PHÒNG KHÁCH', kr: '거실 구역' },
+        { work: 'Sàn gỗ', mat: 'Dongwha', kr: '나무 바닥', unit: 'm²', qty: 48, matPrice: 545790, laborPrice: 90400, note: '' },
+        { work: 'Nẹp chân tường', mat: '', kr: '몰딩', unit: 'md', qty: 30, matPrice: 50850, laborPrice: 16950, note: '' },
+
+        { isSection: true, stt: 'III', work: 'PHÒNG NGỦ 1', kr: '침실 1' },
+        { work: 'Sàn gỗ', mat: 'Dongwha', kr: '나무 바닥', unit: 'm²', qty: 12, matPrice: 545790, laborPrice: 90400, note: '' },
+        { work: 'Nẹp chân tường', mat: '', kr: '몰딩', unit: 'm', qty: 10, matPrice: 50850, laborPrice: 16950, note: '' },
+
+        { isSection: true, stt: 'IV', work: 'PHÒNG NGỦ 2', kr: '침실 2' },
+        { work: 'Sàn gỗ', mat: 'Dongwha', kr: '나무 바닥', unit: 'm²', qty: 16, matPrice: 545790, laborPrice: 90400, note: '' },
+        { work: 'Nẹp chân tường', mat: '', kr: '몰딩', unit: 'm', qty: 13, matPrice: 50850, laborPrice: 16950, note: '' },
+
+        { isSection: true, stt: 'V', work: 'PHÒNG MASTER', kr: '마스터 룸' },
+        { work: 'Sàn gỗ', mat: 'Dongwha', kr: '나무 바닥', unit: 'm²', qty: 21, matPrice: 545790, laborPrice: 90400, note: '' },
+        { work: 'Nẹp chân tường', mat: '', kr: '몰딩', unit: 'm', qty: 12, matPrice: 50850, laborPrice: 16950, note: '' },
+        { work: 'Sơn mặt điều hòa', mat: '', kr: '에어컨 커버 환풍기(전체)', unit: 'ea', qty: 1, matPrice: '', laborPrice: 3200000, note: '' },
+        { work: 'Phim cách nhiệt', mat: '', kr: '단열필림', unit: 'lot', qty: 1, matPrice: '', laborPrice: 15000000, note: '' },
+        { work: 'Thay gương nhà vệ sinh', mat: '', kr: '거울 교체(화장실)', unit: 'ea', qty: 2, matPrice: '', laborPrice: 2600000, note: '' },
+        { work: 'Phá dỡ sàn & vận chuyển rác thải', mat: '', kr: '바닥 철거 폐기물 처리', unit: 'lot', qty: 1, matPrice: '', laborPrice: 5000000, note: '' },
+
+        { isSection: true, stt: 'VI', work: 'VỆ SINH', kr: '청소 구역' },
+        { work: 'Vệ sinh', mat: '', kr: '청소', unit: 'm²', qty: 112, matPrice: '', laborPrice: 37290, note: '' }
+      ]
+    };
+
+    // [기본 2] Saehan Package Vina 견적서 (기존 19항목 전체 +35% 적용 + 20번 별도 15,000,000 VNĐ 추가)
     // 1~19번 소계: 135,739,260 + 20번 15,000,000 = 150,739,260 VNĐ / VAT 8%: 12,059,141 / 총합계: 162,798,401 VNĐ
-    const INITIAL_DATA = {
+    const SAEHAN_DATA = {
       date: '2026-12-21',
       clientName: 'Công ty TNHH Saehan Package Vina',
       clientAddr: 'Lô CN12, KCN Đồng Văn I mở rộng, Phường Đồng Văn, Tỉnh Ninh Bình',
@@ -824,6 +878,7 @@
       ]
     };
 
+    const INITIAL_DATA = KEANGNAM_DATA;
     const state = structuredClone(INITIAL_DATA);
 
     const dateInput = document.getElementById('date-input');
@@ -897,6 +952,7 @@
 
     function calcSubtotal() {
       return state.rows.reduce((acc, r) => {
+        if (r.isSection) return acc;
         const qty = parseNum(r.qty);
         const unitSum = parseNum(r.matPrice) + parseNum(r.laborPrice);
         return acc + Math.round(qty * unitSum);
@@ -945,29 +1001,48 @@
 
     function renderRows() {
       tbody.innerHTML = '';
+      let itemNo = 0;
+      const hasSections = state.rows.some((r) => r.isSection);
       state.rows.forEach((row, idx) => {
         const tr = document.createElement('tr');
-        const rowTotal = Math.round(parseNum(row.qty) * (parseNum(row.matPrice) + parseNum(row.laborPrice)));
-
-        tr.innerHTML = `
-          <td class="col-stt">${idx + 1}</td>
-          <td class="col-work"><textarea rows="1" class="cell-textarea" data-field="work" data-idx="${idx}">${row.work || ''}</textarea></td>
-          <td class="col-mat"><textarea rows="1" class="cell-textarea" data-field="mat" data-idx="${idx}">${row.mat || ''}</textarea></td>
-          <td class="col-kr"><textarea rows="1" class="cell-textarea" data-field="kr" data-idx="${idx}">${row.kr || ''}</textarea></td>
-          <td class="col-unit"><input type="text" class="cell-input center" data-field="unit" data-idx="${idx}" value="${row.unit || ''}" /></td>
-          <td class="col-qty"><input type="text" class="cell-input right num-field" data-field="qty" data-idx="${idx}" value="${row.qty !== '' && row.qty !== undefined ? row.qty : ''}" /></td>
-          <td class="col-price"><input type="text" class="cell-input right num-field" data-field="matPrice" data-idx="${idx}" value="${row.matPrice !== '' && row.matPrice !== undefined ? formatNum(row.matPrice) : ''}" /></td>
-          <td class="col-price"><input type="text" class="cell-input right num-field" data-field="laborPrice" data-idx="${idx}" value="${row.laborPrice !== '' && row.laborPrice !== undefined ? formatNum(row.laborPrice) : ''}" /></td>
-          <td class="col-total"><span class="cell-total-text" id="row-total-${idx}">${rowTotal > 0 ? formatNum(rowTotal) : ''}</span></td>
-          <td class="col-note"><textarea rows="1" class="cell-textarea" data-field="note" data-idx="${idx}">${row.note || ''}</textarea></td>
-          <td class="col-act no-print">
-            <div class="row-actions">
-              <button class="mini-btn" title="위로" data-up="${idx}">↑</button>
-              <button class="mini-btn" title="아래로" data-down="${idx}">↓</button>
-              <button class="mini-btn del" title="삭제" data-del="${idx}">×</button>
-            </div>
-          </td>
-        `;
+        if (row.isSection) {
+          itemNo = 0;
+          tr.className = 'section-row';
+          tr.innerHTML = `
+            <td class="col-stt"><input type="text" class="cell-input center" data-field="stt" data-idx="${idx}" value="${row.stt || ''}" /></td>
+            <td class="col-work" colspan="2"><input type="text" class="cell-input" data-field="work" data-idx="${idx}" value="${row.work || ''}" placeholder="베트남어 구역명" /></td>
+            <td class="col-kr" colspan="7"><input type="text" class="cell-input" data-field="kr" data-idx="${idx}" value="${row.kr || ''}" placeholder="한국어 구역명" /></td>
+            <td class="col-act no-print">
+              <div class="row-actions">
+                <button class="mini-btn" title="위로" data-up="${idx}">↑</button>
+                <button class="mini-btn" title="아래로" data-down="${idx}">↓</button>
+                <button class="mini-btn del" title="삭제" data-del="${idx}">×</button>
+              </div>
+            </td>
+          `;
+        } else {
+          itemNo += 1;
+          const rowTotal = Math.round(parseNum(row.qty) * (parseNum(row.matPrice) + parseNum(row.laborPrice)));
+          tr.innerHTML = `
+            <td class="col-stt">${hasSections ? itemNo : idx + 1}</td>
+            <td class="col-work"><textarea rows="1" class="cell-textarea" data-field="work" data-idx="${idx}">${row.work || ''}</textarea></td>
+            <td class="col-mat"><textarea rows="1" class="cell-textarea" data-field="mat" data-idx="${idx}">${row.mat || ''}</textarea></td>
+            <td class="col-kr"><textarea rows="1" class="cell-textarea" data-field="kr" data-idx="${idx}">${row.kr || ''}</textarea></td>
+            <td class="col-unit"><input type="text" class="cell-input center" data-field="unit" data-idx="${idx}" value="${row.unit || ''}" /></td>
+            <td class="col-qty"><input type="text" class="cell-input right num-field" data-field="qty" data-idx="${idx}" value="${row.qty !== '' && row.qty !== undefined ? row.qty : ''}" /></td>
+            <td class="col-price"><input type="text" class="cell-input right num-field" data-field="matPrice" data-idx="${idx}" value="${row.matPrice !== '' && row.matPrice !== undefined ? formatNum(row.matPrice) : ''}" /></td>
+            <td class="col-price"><input type="text" class="cell-input right num-field" data-field="laborPrice" data-idx="${idx}" value="${row.laborPrice !== '' && row.laborPrice !== undefined ? formatNum(row.laborPrice) : ''}" /></td>
+            <td class="col-total"><span class="cell-total-text" id="row-total-${idx}">${rowTotal > 0 ? formatNum(rowTotal) : ''}</span></td>
+            <td class="col-note"><textarea rows="1" class="cell-textarea" data-field="note" data-idx="${idx}">${row.note || ''}</textarea></td>
+            <td class="col-act no-print">
+              <div class="row-actions">
+                <button class="mini-btn" title="위로" data-up="${idx}">↑</button>
+                <button class="mini-btn" title="아래로" data-down="${idx}">↓</button>
+                <button class="mini-btn del" title="삭제" data-del="${idx}">×</button>
+              </div>
+            </td>
+          `;
+        }
         tbody.appendChild(tr);
       });
 
@@ -1053,6 +1128,12 @@
 
     document.getElementById('btn-add-row').addEventListener('click', () => {
       state.rows.push({ work: '', mat: '', kr: '', unit: 'm²', qty: 1, matPrice: '', laborPrice: '', note: '' });
+      renderRows();
+      saveState();
+    });
+
+    document.getElementById('btn-add-section').addEventListener('click', () => {
+      state.rows.push({ isSection: true, stt: '•', work: 'KHU VỰC MỚI', kr: '새 구역' });
       renderRows();
       saveState();
     });
@@ -1148,10 +1229,15 @@
       const list = getLibrary();
       savedSelect.innerHTML = '';
 
-      const optPreset = document.createElement('option');
-      optPreset.value = '__preset_saehan__';
-      optPreset.textContent = '[기본] Công ty TNHH Saehan Package Vina (+35% · 1,500만동)';
-      savedSelect.appendChild(optPreset);
+      const optKeangnam = document.createElement('option');
+      optKeangnam.value = '__preset_keangnam__';
+      optKeangnam.textContent = '[기본] 경남 17층 (Keangnam 17층 · 106,962,610 VNĐ)';
+      savedSelect.appendChild(optKeangnam);
+
+      const optSaehan = document.createElement('option');
+      optSaehan.value = '__preset_saehan__';
+      optSaehan.textContent = '[기본] Công ty TNHH Saehan Package Vina (+35% · 1,500만동)';
+      savedSelect.appendChild(optSaehan);
 
       list.forEach((item) => {
         const opt = document.createElement('option');
@@ -1167,8 +1253,14 @@
 
     savedSelect.addEventListener('change', () => {
       const id = savedSelect.value;
+      if (id === '__preset_keangnam__') {
+        Object.assign(state, structuredClone(KEANGNAM_DATA));
+        syncAllUI();
+        saveState();
+        return;
+      }
       if (id === '__preset_saehan__') {
-        Object.assign(state, structuredClone(INITIAL_DATA));
+        Object.assign(state, structuredClone(SAEHAN_DATA));
         syncAllUI();
         saveState();
         return;
@@ -1206,8 +1298,8 @@
 
     document.getElementById('btn-del-library').addEventListener('click', () => {
       const id = savedSelect.value;
-      if (id === '__preset_saehan__') {
-        alert('기본 제공되는 Saehan 견적서 예시는 삭제할 수 없습니다.');
+      if (id === '__preset_keangnam__' || id === '__preset_saehan__') {
+        alert('기본 제공되는 견적서 예시는 삭제할 수 없습니다.');
         return;
       }
       const list = getLibrary();
@@ -1216,7 +1308,7 @@
       if (!confirm(`"${target.title}" 저장된 견적서를 삭제할까요?`)) return;
       const next = list.filter((x) => x.id !== id);
       setLibrary(next);
-      renderLibrarySelect('__preset_saehan__');
+      renderLibrarySelect('__preset_keangnam__');
     });
 
     document.getElementById('import-json').addEventListener('change', (e) => {
@@ -1447,8 +1539,18 @@
       }
     });
 
-    loadState();
-    renderLibrarySelect();
+    // URL 파라미터 (?doc=keangnam 또는 ?doc=saehan) 우선 로드, 없으면 마지막 작업본/경남17층 로드
+    const urlDoc = new URLSearchParams(window.location.search).get('doc');
+    if (urlDoc === 'saehan') {
+      Object.assign(state, structuredClone(SAEHAN_DATA));
+      renderLibrarySelect('__preset_saehan__');
+    } else if (urlDoc === 'keangnam') {
+      Object.assign(state, structuredClone(KEANGNAM_DATA));
+      renderLibrarySelect('__preset_keangnam__');
+    } else {
+      loadState();
+      renderLibrarySelect('__preset_keangnam__');
+    }
     syncAllUI();
   </script>
 </body>
