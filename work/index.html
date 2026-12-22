@@ -538,6 +538,45 @@
       display: block;
       width: 100%;
     }
+
+    /* 모바일/PC PDF 저장 완료 바로 열기 바 */
+    .pdf-ready-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 999;
+      background: #111827;
+      color: #f9fafb;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.38);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: 94vw;
+      font-size: 12px;
+    }
+    .pdf-ready-bar.show { display: flex; }
+    .pdf-ready-btn {
+      border: none;
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pdf-ready-btn.open { background: #2563eb; color: #fff; }
+    .pdf-ready-btn.share { background: #059669; color: #fff; }
+    .pdf-ready-btn.dl { background: #374151; color: #f3f4f6; }
+    .pdf-ready-btn.close { background: transparent; color: #9ca3af; padding: 6px 8px; }
   </style>
 </head>
 <body>
@@ -735,6 +774,15 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- PDF 생성 완료 바로 열기 / 공유 바 (모바일 호환) -->
+  <div class="pdf-ready-bar no-print" id="pdf-ready-bar">
+    <span style="font-weight:700;color:#6ee7b7;">PDF 준비 완료</span>
+    <a class="pdf-ready-btn open" id="pdf-open-link" target="_blank" rel="noopener">바로 열기</a>
+    <button class="pdf-ready-btn share" id="pdf-share-btn" style="display:none;">공유 (Zalo/카톡)</button>
+    <a class="pdf-ready-btn dl" id="pdf-dl-link">다시 저장</a>
+    <button class="pdf-ready-btn close" id="pdf-bar-close" title="닫기">✕</button>
   </div>
 
   <script>
@@ -1253,6 +1301,37 @@
 
     document.getElementById('btn-print').addEventListener('click', () => { window.print(); });
 
+    let lastPdfBlobUrl = null;
+    let lastPdfFile = null;
+    const pdfReadyBar = document.getElementById('pdf-ready-bar');
+    const pdfOpenLink = document.getElementById('pdf-open-link');
+    const pdfDlLink = document.getElementById('pdf-dl-link');
+    const pdfShareBtn = document.getElementById('pdf-share-btn');
+
+    document.getElementById('pdf-bar-close').addEventListener('click', () => {
+      pdfReadyBar.classList.remove('show');
+    });
+
+    pdfShareBtn.addEventListener('click', async () => {
+      if (!lastPdfFile || !navigator.share) return;
+      try {
+        await navigator.share({
+          title: lastPdfFile.name,
+          files: [lastPdfFile]
+        });
+      } catch (e) {}
+    });
+
+    function toSafeAsciiFilename(raw) {
+      return String(raw || 'BEST_WINNER_VN')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 48) || 'BEST_WINNER_VN';
+    }
+
     document.getElementById('btn-pdf').addEventListener('click', async () => {
       const btn = document.getElementById('btn-pdf');
       if (typeof window.html2canvas === 'undefined' || !window.jspdf?.jsPDF) {
@@ -1270,27 +1349,30 @@
       const restoreInputs = replaceInputsForExport(element);
 
       // 레이아웃 재계산 대기
-      await new Promise((r) => setTimeout(r, 80));
+      await new Promise((r) => setTimeout(r, 100));
 
-      const safeName = (state.clientName || 'BEST_WINNER_VN').replace(/[\\/:*?"<>|]/g, '_');
-      const filename = `BAO_GIA_${safeName}_${state.date}.pdf`;
+      const safeName = toSafeAsciiFilename(state.clientName);
+      const filename = `BAO_GIA_${safeName}_${state.date || 'quotation'}.pdf`;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 820;
 
       try {
         const canvas = await window.html2canvas(element, {
-          scale: 2.2,
+          scale: isMobile ? 1.8 : 2.2,
           useCORS: true,
           backgroundColor: '#ffffff',
+          x: 0,
+          y: 0,
           scrollX: 0,
           scrollY: 0,
           width: element.offsetWidth,
           height: element.scrollHeight,
-          windowWidth: element.offsetWidth,
-          windowHeight: element.scrollHeight
+          windowWidth: Math.max(element.offsetWidth + 40, 1024),
+          windowHeight: element.scrollHeight + 40
         });
 
-        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
         const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
         const pageW = 210;
         const pageH = 297;
         const margin = 7;
@@ -1301,7 +1383,6 @@
         let imgH = (canvas.height * imgW) / canvas.width;
 
         if (imgH <= maxH * 1.28) {
-          // A4 1페이지에 여백 포함해 잘림 없이 비율 유지 맞춤
           if (imgH > maxH) {
             imgH = maxH;
             imgW = (canvas.width * imgH) / canvas.height;
@@ -1309,7 +1390,6 @@
           const x = (pageW - imgW) / 2;
           pdf.addImage(imgData, 'JPEG', x, margin, imgW, imgH);
         } else {
-          // 30항목 이상 아주 긴 견적서일 때만 다중 페이지 분할
           let heightLeft = imgH;
           let y = margin;
           pdf.addImage(imgData, 'JPEG', margin, y, imgW, imgH);
@@ -1322,7 +1402,39 @@
           }
         }
 
-        pdf.save(filename);
+        // 정식 application/pdf Blob 생성 (모바일 다운로드 후 '열기' 완벽 호환)
+        const pdfBytes = pdf.output('arraybuffer');
+        const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+
+        if (lastPdfBlobUrl) URL.revokeObjectURL(lastPdfBlobUrl);
+        lastPdfBlobUrl = URL.createObjectURL(pdfBlob);
+
+        try {
+          lastPdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+        } catch (e) {
+          lastPdfFile = null;
+        }
+
+        // 다운로드 링크 & 바로 열기 바 세팅
+        pdfOpenLink.href = lastPdfBlobUrl;
+        pdfDlLink.href = lastPdfBlobUrl;
+        pdfDlLink.download = filename;
+
+        if (lastPdfFile && navigator.canShare && navigator.canShare({ files: [lastPdfFile] })) {
+          pdfShareBtn.style.display = 'inline-flex';
+        } else {
+          pdfShareBtn.style.display = 'none';
+        }
+        pdfReadyBar.classList.add('show');
+
+        // 자동 다운로드 트리거
+        const a = document.createElement('a');
+        a.href = lastPdfBlobUrl;
+        a.download = filename;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
       } catch (err) {
         console.error(err);
         window.print();
