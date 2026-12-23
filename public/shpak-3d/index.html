@@ -106,15 +106,45 @@
       position: fixed;
       left: 16px;
       bottom: 16px;
-      background: rgba(15, 23, 42, 0.82);
+      background: rgba(15, 23, 42, 0.84);
       backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 12px;
-      padding: 14px 16px;
-      width: 260px;
+      padding: 12px 14px;
+      width: 278px;
       z-index: 20;
       box-shadow: 0 8px 24px rgba(0,0,0,0.35);
       font-size: 12px;
+    }
+    .concept-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .concept-btn {
+      padding: 6px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 7px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.05);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .concept-btn:hover {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+    }
+    .concept-btn.on {
+      background: rgba(37, 99, 235, 0.32);
+      border-color: #3b82f6;
+      color: #93c5fd;
     }
     .control-row {
       display: flex;
@@ -254,6 +284,17 @@
     <div class="toggle-row">
       <button class="toggle-btn" id="toggle-ceiling">천장 숨기기</button>
       <button class="toggle-btn on" id="toggle-lights">간접조명 ON</button>
+    </div>
+
+    <div class="control-row" style="margin-top:10px;margin-bottom:4px;">
+      <span class="control-label">중앙 아트월 컨셉</span>
+      <span class="control-val" id="art-concept-val">1안 · 월넛·오크 블록</span>
+    </div>
+    <div class="concept-grid">
+      <button class="concept-btn on" id="btn-art-classic">1안 · 월넛·오크</button>
+      <button class="concept-btn" id="btn-art-culture">2안 · 사선 컬처월</button>
+      <button class="concept-btn" id="btn-art-diamond">3안 · 다이아 컷아웃</button>
+      <button class="concept-btn" id="btn-art-travertine">4안 · 트래버틴 갤러리</button>
     </div>
 
     <div class="control-row" style="margin-top:10px;margin-bottom:4px;">
@@ -791,116 +832,705 @@
     updateDoors();
 
     // =========================================================================
-    // 8. SHpak 아트월 (W 6,000 × H 3,000 mm, X: 5.15 ~ 11.15, Z: 0)
+    // 8. SHpak 중앙 아트월 (W 6,000 × H 3,000 mm, X: 5.15 ~ 11.15, Z: 0)
+    //    4가지 디자인 컨셉 실시간 전환 지원
     // =========================================================================
     const artWallGroup = new THREE.Group();
     artWallGroup.position.set(ART_START, 0, 0.01);
-
-    // 하단 다크 베이스 몰딩
-    const artBase = new THREE.Mesh(
-      new THREE.BoxGeometry(ART_W, 0.08, 0.14),
-      new THREE.MeshStandardMaterial({ color: 0x1a120d, roughness: 0.7 })
-    );
-    artBase.position.set(ART_W / 2, 0.04, 0.07);
-    artWallGroup.add(artBase);
-
-    // 상단 코니스
-    const artTop = new THREE.Mesh(
-      new THREE.BoxGeometry(ART_W + 0.08, 0.07, 0.18),
-      new THREE.MeshStandardMaterial({ map: walnutTexH, roughness: 0.5 })
-    );
-    artTop.position.set(ART_W / 2, ART_H - 0.035, 0.09);
-    artWallGroup.add(artTop);
-
-    // LED 간접조명 그룹 (토글 가능)
-    const ledGroup = new THREE.Group();
-
-    // 상단 전체 6m 웜화이트 LED 스트립
-    const topLed = new THREE.Mesh(new THREE.BoxGeometry(ART_W, 0.025, 0.03), ledMat);
-    topLed.position.set(ART_W / 2, ART_H - 0.08, 0.11);
-    ledGroup.add(topLed);
-
-    // 좌측/우측 다크 월넛 3D 입체 블록 (각 1.8m × 2.86m)
+    const logoTex = createLogoTexture();
     const walnutMatV = new THREE.MeshStandardMaterial({ map: walnutTexV, roughness: 0.52, metalness: 0.05 });
     const walnutMatH = new THREE.MeshStandardMaterial({ map: walnutTexH, roughness: 0.52, metalness: 0.05 });
-
-    function buildWalnutSection(offsetX) {
-      const cols = 3;
-      const colW = ART_SIDE_W / cols;
-      const rowsPerCol = [
-        [0.65, 0.78, 0.72, 0.71],
-        [0.52, 0.85, 0.74, 0.75],
-        [0.74, 0.62, 0.82, 0.68]
-      ];
-      const depths = [
-        [0.09, 0.12, 0.07, 0.11],
-        [0.12, 0.08, 0.11, 0.07],
-        [0.08, 0.11, 0.07, 0.10]
-      ];
-
-      for (let c = 0; c < cols; c++) {
-        let curY = 0.08;
-        for (let r = 0; r < rowsPerCol[c].length; r++) {
-          const h = rowsPerCol[c][r];
-          const d = depths[c][r];
-          const block = new THREE.Mesh(
-            new THREE.BoxGeometry(colW - 0.018, h - 0.018, d),
-            (c + r) % 2 === 0 ? walnutMatV : walnutMatH
-          );
-          block.position.set(offsetX + c * colW + colW / 2, curY + h / 2, d / 2);
-          block.castShadow = true;
-          block.receiveShadow = true;
-          artWallGroup.add(block);
-
-          // 블록 틈새 수평 LED 라인
-          if (r > 0 && (c + r) % 2 === 1) {
-            const seamLed = new THREE.Mesh(new THREE.BoxGeometry(colW - 0.04, 0.014, 0.02), ledMat);
-            seamLed.position.set(offsetX + c * colW + colW / 2, curY, d - 0.01);
-            ledGroup.add(seamLed);
-          }
-          curY += h;
-        }
-      }
-    }
-
-    buildWalnutSection(0);                       // 좌측 월넛 (0 ~ 1.8m)
-    buildWalnutSection(ART_SIDE_W + ART_CTR_W);  // 우측 월넛 (4.2 ~ 6.0m)
-
-    // 중앙 내추럴 오크 격자 패널 (X: 1.8 ~ 4.2m, 폭 2.4m)
     const oakMatV = new THREE.MeshStandardMaterial({ map: oakTexV, roughness: 0.55 });
     const oakMatH = new THREE.MeshStandardMaterial({ map: oakTexH, roughness: 0.55 });
-    const oakCols = 6, oakRows = 7;
-    const ow = ART_CTR_W / oakCols;
-    const oh = (ART_H - 0.16) / oakRows;
-    for (let c = 0; c < oakCols; c++) {
-      for (let r = 0; r < oakRows; r++) {
-        const panel = new THREE.Mesh(
-          new THREE.BoxGeometry(ow - 0.012, oh - 0.012, 0.055),
-          (c + r) % 2 === 0 ? oakMatV : oakMatH
-        );
-        panel.position.set(ART_SIDE_W + c * ow + ow / 2, 0.08 + r * oh + oh / 2, 0.0275);
-        panel.receiveShadow = true;
-        artWallGroup.add(panel);
+    const goldMetalMat = new THREE.MeshStandardMaterial({ color: 0xd4b270, metalness: 0.78, roughness: 0.26 });
+
+    const artWallConcepts = {};
+    const artLedGroups = [];
+
+    // 공용 헬퍼: 라운드 다각형 Shape 생성
+    function createRoundedPolyShape(pts, radius = 0.08) {
+      const shape = new THREE.Shape();
+      const n = pts.length;
+      for (let i = 0; i < n; i++) {
+        const prev = pts[(i - 1 + n) % n];
+        const curr = pts[i];
+        const next = pts[(i + 1) % n];
+        const v1 = new THREE.Vector2(prev[0] - curr[0], prev[1] - curr[1]);
+        const v2 = new THREE.Vector2(next[0] - curr[0], next[1] - curr[1]);
+        const r = Math.min(radius, v1.length() * 0.4, v2.length() * 0.4);
+        v1.normalize().multiplyScalar(r);
+        v2.normalize().multiplyScalar(r);
+        const p1 = [curr[0] + v1.x, curr[1] + v1.y];
+        const p2 = [curr[0] + v2.x, curr[1] + v2.y];
+        if (i === 0) shape.moveTo(p1[0], p1[1]);
+        else shape.lineTo(p1[0], p1[1]);
+        shape.quadraticCurveTo(curr[0], curr[1], p2[0], p2[1]);
       }
+      shape.closePath();
+      return shape;
     }
 
-    // 중앙 경계 수직 LED 라인 (오크 양옆)
-    for (const lx of [ART_SIDE_W, ART_SIDE_W + ART_CTR_W]) {
-      const vLed = new THREE.Mesh(new THREE.BoxGeometry(0.022, ART_H - 0.16, 0.025), ledMat);
-      vLed.position.set(lx, ART_H / 2, 0.068);
-      ledGroup.add(vLed);
+    function createHexShape(r) {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI / 6 + (i * Math.PI) / 3;
+        pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+      }
+      return createRoundedPolyShape(pts, r * 0.16);
     }
 
-    // SHpak 로고 플레이트 (중앙 오크 위)
-    const logoTex = createLogoTexture();
-    const logoPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.1, 1.05),
-      new THREE.MeshBasicMaterial({ map: logoTex, transparent: true })
-    );
-    logoPlane.position.set(ART_W / 2, 1.62, 0.075);
-    artWallGroup.add(logoPlane);
+    function createTravertineTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 1024;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#efe9df';
+      ctx.fillRect(0, 0, 1024, 1024);
+      for (let i = 0; i < 180; i++) {
+        const y = Math.random() * 1024;
+        ctx.strokeStyle = i % 3 === 0 ? 'rgba(182, 166, 144, 0.22)' : 'rgba(218, 206, 188, 0.30)';
+        ctx.lineWidth = 2 + Math.random() * 10;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(320, y + (Math.random() - 0.5) * 28, 700, y + (Math.random() - 0.5) * 28, 1024, y + (Math.random() - 0.5) * 16);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 2400; i++) {
+        ctx.fillStyle = `rgba(170, 155, 136, ${0.03 + Math.random() * 0.05})`;
+        ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 4 + Math.random() * 18, 1.5);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
 
-    artWallGroup.add(ledGroup);
+    // -------------------------------------------------------------------------
+    // [안 1 · 기존안] 월넛·오크 3D 입체 블록 아트월
+    // -------------------------------------------------------------------------
+    function buildClassicArtWall() {
+      const g = new THREE.Group();
+      const lg = new THREE.Group();
+
+      const artBase = new THREE.Mesh(
+        new THREE.BoxGeometry(ART_W, 0.08, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0x1a120d, roughness: 0.7 })
+      );
+      artBase.position.set(ART_W / 2, 0.04, 0.07);
+      g.add(artBase);
+
+      const artTop = new THREE.Mesh(
+        new THREE.BoxGeometry(ART_W + 0.08, 0.07, 0.18),
+        new THREE.MeshStandardMaterial({ map: walnutTexH, roughness: 0.5 })
+      );
+      artTop.position.set(ART_W / 2, ART_H - 0.035, 0.09);
+      g.add(artTop);
+
+      const topLed = new THREE.Mesh(new THREE.BoxGeometry(ART_W, 0.025, 0.03), ledMat);
+      topLed.position.set(ART_W / 2, ART_H - 0.08, 0.11);
+      lg.add(topLed);
+
+      function buildWalnutSection(offsetX) {
+        const cols = 3;
+        const colW = ART_SIDE_W / cols;
+        const rowsPerCol = [
+          [0.65, 0.78, 0.72, 0.71],
+          [0.52, 0.85, 0.74, 0.75],
+          [0.74, 0.62, 0.82, 0.68]
+        ];
+        const depths = [
+          [0.09, 0.12, 0.07, 0.11],
+          [0.12, 0.08, 0.11, 0.07],
+          [0.08, 0.11, 0.07, 0.10]
+        ];
+        for (let c = 0; c < cols; c++) {
+          let curY = 0.08;
+          for (let r = 0; r < rowsPerCol[c].length; r++) {
+            const h = rowsPerCol[c][r];
+            const d = depths[c][r];
+            const block = new THREE.Mesh(
+              new THREE.BoxGeometry(colW - 0.018, h - 0.018, d),
+              (c + r) % 2 === 0 ? walnutMatV : walnutMatH
+            );
+            block.position.set(offsetX + c * colW + colW / 2, curY + h / 2, d / 2);
+            block.castShadow = true;
+            block.receiveShadow = true;
+            g.add(block);
+
+            if (r > 0 && (c + r) % 2 === 1) {
+              const seamLed = new THREE.Mesh(new THREE.BoxGeometry(colW - 0.04, 0.014, 0.02), ledMat);
+              seamLed.position.set(offsetX + c * colW + colW / 2, curY, d - 0.01);
+              lg.add(seamLed);
+            }
+            curY += h;
+          }
+        }
+      }
+
+      buildWalnutSection(0);
+      buildWalnutSection(ART_SIDE_W + ART_CTR_W);
+
+      const oakCols = 6, oakRows = 7;
+      const ow = ART_CTR_W / oakCols;
+      const oh = (ART_H - 0.16) / oakRows;
+      for (let c = 0; c < oakCols; c++) {
+        for (let r = 0; r < oakRows; r++) {
+          const panel = new THREE.Mesh(
+            new THREE.BoxGeometry(ow - 0.012, oh - 0.012, 0.055),
+            (c + r) % 2 === 0 ? oakMatV : oakMatH
+          );
+          panel.position.set(ART_SIDE_W + c * ow + ow / 2, 0.08 + r * oh + oh / 2, 0.0275);
+          panel.receiveShadow = true;
+          g.add(panel);
+        }
+      }
+
+      for (const lx of [ART_SIDE_W, ART_SIDE_W + ART_CTR_W]) {
+        const vLed = new THREE.Mesh(new THREE.BoxGeometry(0.022, ART_H - 0.16, 0.025), ledMat);
+        vLed.position.set(lx, ART_H / 2, 0.068);
+        lg.add(vLed);
+      }
+
+      const logoPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.1, 1.05),
+        new THREE.MeshBasicMaterial({ map: logoTex, transparent: true })
+      );
+      logoPlane.position.set(ART_W / 2, 1.62, 0.075);
+      g.add(logoPlane);
+
+      g.add(lg);
+      artLedGroups.push(lg);
+      return g;
+    }
+
+    // -------------------------------------------------------------------------
+    // [안 2 · 첨부1 응용] 사선 컬처월 (SHpak 블루·화이트·차콜 입체 사선 패널 + 육각 배지)
+    // -------------------------------------------------------------------------
+    function buildCultureArtWall() {
+      const g = new THREE.Group();
+      const lg = new THREE.Group();
+
+      // 쿨 그레이 매트 배경 월
+      const back = new THREE.Mesh(
+        new THREE.BoxGeometry(ART_W, ART_H, 0.03),
+        new THREE.MeshStandardMaterial({ color: 0x9aa2ab, roughness: 0.72, metalness: 0.05 })
+      );
+      back.position.set(ART_W / 2, ART_H / 2, 0.015);
+      back.receiveShadow = true;
+      g.add(back);
+
+      // 상·하단 슬림 다크 메탈 프레임 & 상단 간접조명
+      const topTrim = new THREE.Mesh(new THREE.BoxGeometry(ART_W + 0.04, 0.05, 0.09), frameMat);
+      topTrim.position.set(ART_W / 2, ART_H - 0.025, 0.045);
+      g.add(topTrim);
+
+      const botTrim = new THREE.Mesh(new THREE.BoxGeometry(ART_W, 0.06, 0.06), frameMat);
+      botTrim.position.set(ART_W / 2, 0.03, 0.03);
+      g.add(botTrim);
+
+      const topLed = new THREE.Mesh(new THREE.BoxGeometry(ART_W - 0.08, 0.018, 0.02), ledMat);
+      topLed.position.set(ART_W / 2, ART_H - 0.058, 0.065);
+      lg.add(topLed);
+
+      // 좌측 세로 타이틀 (기업문화 / CORPORATE CULTURE)
+      const titleCanvas = document.createElement('canvas');
+      titleCanvas.width = 256; titleCanvas.height = 768;
+      const tctx = titleCanvas.getContext('2d');
+      tctx.fillStyle = '#1e293b';
+      tctx.font = '900 84px Arial, sans-serif';
+      tctx.textAlign = 'center';
+      ['S', 'H', 'p', 'a', 'k'].forEach((ch, idx) => {
+        tctx.fillStyle = idx < 2 ? '#1d4ed8' : '#1e293b';
+        tctx.fillText(ch, 158, 145 + idx * 112);
+      });
+      tctx.save();
+      tctx.translate(64, 420);
+      tctx.rotate(-Math.PI / 2);
+      tctx.fillStyle = '#334155';
+      tctx.font = '700 30px Arial, sans-serif';
+      tctx.letterSpacing = '4px';
+      tctx.fillText('CORPORATE CULTURE', 0, 0);
+      tctx.restore();
+      const titleTex = new THREE.CanvasTexture(titleCanvas);
+      titleTex.colorSpace = THREE.SRGBColorSpace;
+      const titlePlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.62, 1.86),
+        new THREE.MeshBasicMaterial({ map: titleTex, transparent: true })
+      );
+      titlePlane.position.set(0.56, 1.52, 0.036);
+      g.add(titlePlane);
+
+      // 7개 엇갈린 사선 라운드 패널 (SHpak 블루 / 화이트 / 차콜)
+      const panelsData = [
+        { x: 1.32, y: 1.56, h: 1.82, color: 0x1d4ed8, hex: '#1d4ed8', textDark: false, title: 'ABOUT US', sub: 'SAEHAN PACKAGE VINA' },
+        { x: 1.98, y: 1.72, h: 1.56, color: 0xf8fafc, hex: '#f8fafc', textDark: true,  title: 'HISTORY',  sub: '2013 ~ 2026' },
+        { x: 2.64, y: 1.30, h: 1.66, color: 0x27272a, hex: '#27272a', textDark: false, title: 'MILESTONE', sub: 'GLOBAL GROWTH' },
+        { x: 3.30, y: 1.66, h: 1.76, color: 0x1e40af, hex: '#1e40af', textDark: false, title: 'VISION',   sub: 'PACKAGING LEADER' },
+        { x: 3.96, y: 1.36, h: 1.68, color: 0xf8fafc, hex: '#f8fafc', textDark: true,  title: 'STRENGTH', sub: 'SMART FACTORY' },
+        { x: 4.62, y: 1.68, h: 1.72, color: 0x27272a, hex: '#27272a', textDark: false, title: 'QUALITY',  sub: 'ISO CERTIFIED' },
+        { x: 5.28, y: 1.44, h: 1.68, color: 0xf8fafc, hex: '#f8fafc', textDark: true,  title: 'SPIRIT',   sub: 'CUSTOMER FIRST' }
+      ];
+
+      function makeCardTex(item) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 640;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 256, 640);
+        const fg = item.textDark ? '#1e293b' : '#ffffff';
+        const muted = item.textDark ? '#64748b' : 'rgba(255,255,255,0.72)';
+        ctx.fillStyle = item.textDark ? '#2563eb' : '#93c5fd';
+        ctx.fillRect(28, 72, 48, 6);
+        ctx.fillStyle = fg;
+        ctx.font = '800 32px Arial, sans-serif';
+        ctx.fillText(item.title, 28, 122);
+        ctx.fillStyle = muted;
+        ctx.font = '600 18px Arial, sans-serif';
+        ctx.fillText(item.sub, 28, 152);
+        // 본문 텍스트 바 표현
+        ctx.fillStyle = item.textDark ? 'rgba(30,41,59,0.22)' : 'rgba(255,255,255,0.25)';
+        for (let i = 0; i < 6; i++) {
+          ctx.fillRect(28, 184 + i * 20, 192 - (i % 3) * 26, 7);
+        }
+        // 사진 카드 프레임 2개
+        ctx.fillStyle = item.textDark ? '#e2e8f0' : 'rgba(255,255,255,0.16)';
+        ctx.fillRect(28, 330, 200, 108);
+        ctx.fillStyle = item.textDark ? '#cbd5e1' : 'rgba(255,255,255,0.12)';
+        ctx.fillRect(28, 456, 200, 96);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      panelsData.forEach((p, idx) => {
+        const pw = 0.56, ph = p.h, skew = 0.22;
+        const pts = [
+          [-pw / 2, -ph / 2 - skew],
+          [ pw / 2, -ph / 2 + skew],
+          [ pw / 2,  ph / 2 + skew],
+          [-pw / 2,  ph / 2 - skew]
+        ];
+        // 좌우 교차 사선 방향 (첨부1과 동일한 리듬)
+        const dir = idx % 2 === 0 ? 1 : -1;
+        const shapedPts = pts.map(([px, py]) => [px, py * (dir === 1 ? 1 : 1)]);
+        if (dir === -1) {
+          shapedPts[0][1] = -ph / 2 + skew;
+          shapedPts[1][1] = -ph / 2 - skew;
+          shapedPts[2][1] =  ph / 2 - skew;
+          shapedPts[3][1] =  ph / 2 + skew;
+        }
+        const shape = createRoundedPolyShape(shapedPts, 0.08);
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.038,
+          bevelEnabled: true,
+          bevelThickness: 0.006,
+          bevelSize: 0.006,
+          bevelSegments: 3
+        });
+        const mat = new THREE.MeshStandardMaterial({
+          color: p.color,
+          roughness: p.color === 0xf8fafc ? 0.28 : 0.34,
+          metalness: 0.08
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(p.x, p.y, 0.032);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        g.add(mesh);
+
+        const cardOverlay = new THREE.Mesh(
+          new THREE.PlaneGeometry(pw * 0.86, ph * 0.78),
+          new THREE.MeshBasicMaterial({ map: makeCardTex(p), transparent: true })
+        );
+        cardOverlay.position.set(p.x, p.y, 0.078);
+        g.add(cardOverlay);
+      });
+
+      // 6개 입체 육각 핵심가치 배지 (패널 사이 Z 돌출)
+      const badges = [
+        { x: 1.65, y: 1.62, label: 'INNOVATION', bg: '#334155' },
+        { x: 2.31, y: 1.48, label: 'SOLIDARITY', bg: '#1d4ed8' },
+        { x: 2.97, y: 1.24, label: 'TRUST',      bg: '#475569' },
+        { x: 3.63, y: 1.60, label: 'INTEGRITY',  bg: '#1e3a8a' },
+        { x: 4.29, y: 1.40, label: 'EXPERTISE',  bg: '#334155' },
+        { x: 4.95, y: 1.26, label: 'PASSION',    bg: '#2563eb' }
+      ];
+      const hexRimGeo = new THREE.ExtrudeGeometry(createHexShape(0.205), { depth: 0.022, bevelEnabled: false });
+      const hexCoreGeo = new THREE.ExtrudeGeometry(createHexShape(0.182), { depth: 0.028, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 });
+      const whiteRimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+
+      badges.forEach((b) => {
+        const rim = new THREE.Mesh(hexRimGeo, whiteRimMat);
+        rim.position.set(b.x, b.y, 0.082);
+        g.add(rim);
+
+        const core = new THREE.Mesh(hexCoreGeo, new THREE.MeshStandardMaterial({ color: b.bg, roughness: 0.35 }));
+        core.position.set(b.x, b.y, 0.086);
+        core.castShadow = true;
+        g.add(core);
+
+        const bc = document.createElement('canvas');
+        bc.width = 256; bc.height = 128;
+        const bctx = bc.getContext('2d');
+        bctx.fillStyle = '#ffffff';
+        bctx.font = '800 32px Arial, sans-serif';
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+        bctx.fillText(b.label, 128, 64);
+        const btex = new THREE.CanvasTexture(bc);
+        btex.colorSpace = THREE.SRGBColorSpace;
+        const btxt = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.32, 0.16),
+          new THREE.MeshBasicMaterial({ map: btex, transparent: true })
+        );
+        btxt.position.set(b.x, b.y, 0.12);
+        g.add(btxt);
+      });
+
+      // 우측 상단 SHpak 로고 배치
+      const rightTopLogo = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.38, 0.69),
+        new THREE.MeshBasicMaterial({ map: logoTex, transparent: true })
+      );
+      rightTopLogo.position.set(5.05, 2.66, 0.044);
+      g.add(rightTopLogo);
+
+      g.add(lg);
+      artLedGroups.push(lg);
+      return g;
+    }
+
+    // -------------------------------------------------------------------------
+    // [안 3 · 첨부2 응용] 기하학 다이아몬드 컷아웃 월 (아이보리 입체 패널 + 브론즈·월넛 리세스)
+    // -------------------------------------------------------------------------
+    function buildDiamondArtWall() {
+      const g = new THREE.Group();
+      const lg = new THREE.Group();
+
+      // 후면 리세스 브론즈/월넛 베이스 월
+      const bronzeBackMat = new THREE.MeshStandardMaterial({
+        map: walnutTexH,
+        color: 0x9b7252,
+        roughness: 0.48,
+        metalness: 0.18
+      });
+      const back = new THREE.Mesh(new THREE.BoxGeometry(ART_W, ART_H, 0.024), bronzeBackMat);
+      back.position.set(ART_W / 2, ART_H / 2, 0.012);
+      back.receiveShadow = true;
+      g.add(back);
+
+      // 하단 다크 걸레받이
+      const plinth = new THREE.Mesh(
+        new THREE.BoxGeometry(ART_W, 0.08, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.65 })
+      );
+      plinth.position.set(ART_W / 2, 0.04, 0.04);
+      g.add(plinth);
+
+      // 아이보리 패널 재질 (미세한 CNC 기하학 라인 포함)
+      const ivoryCanvas = document.createElement('canvas');
+      ivoryCanvas.width = 512; ivoryCanvas.height = 512;
+      const ictx = ivoryCanvas.getContext('2d');
+      ictx.fillStyle = '#f3efe7';
+      ictx.fillRect(0, 0, 512, 512);
+      ictx.strokeStyle = 'rgba(180, 168, 152, 0.25)';
+      ictx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        ictx.beginPath();
+        ictx.moveTo(0, i * 64);
+        ictx.lineTo(512, i * 64 + 140);
+        ictx.stroke();
+      }
+      const ivoryTex = new THREE.CanvasTexture(ivoryCanvas);
+      ivoryTex.wrapS = ivoryTex.wrapT = THREE.RepeatWrapping;
+      ivoryTex.repeat.set(0.35, 0.35);
+      ivoryTex.colorSpace = THREE.SRGBColorSpace;
+      const ivoryMat = new THREE.MeshStandardMaterial({ map: ivoryTex, roughness: 0.62, metalness: 0.02 });
+
+      const panelDepth = 0.046;
+      const extrudeOpts = {
+        depth: panelDepth,
+        bevelEnabled: true,
+        bevelThickness: 0.008,
+        bevelSize: 0.008,
+        bevelSegments: 3
+      };
+
+      // 1) 좌측 메인 패널 (우측 중앙에 다이아몬드 홈 노치)
+      const leftPanelShape = createRoundedPolyShape([
+        [0.02, 0.08],
+        [3.22, 0.08],
+        [3.68, 0.56],
+        [2.94, 1.50],
+        [3.68, 2.44],
+        [3.22, 2.98],
+        [0.02, 2.98]
+      ], 0.14);
+      const leftMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(leftPanelShape, extrudeOpts), ivoryMat);
+      leftMesh.position.set(0, 0, 0.024);
+      leftMesh.castShadow = true;
+      leftMesh.receiveShadow = true;
+      g.add(leftMesh);
+
+      // 2) 중앙-우측 플로팅 다이아몬드 센터피스 패널
+      const diaShape = createRoundedPolyShape([
+        [4.04, 0.62],
+        [4.96, 1.50],
+        [4.04, 2.38],
+        [3.12, 1.50]
+      ], 0.16);
+      const diaMesh = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(diaShape, { depth: 0.056, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.009, bevelSegments: 3 }),
+        ivoryMat
+      );
+      diaMesh.position.set(0, 0, 0.028);
+      diaMesh.castShadow = true;
+      diaMesh.receiveShadow = true;
+      g.add(diaMesh);
+
+      // 다이아몬드 배면 은은한 황금색 간접조명 후광
+      const diaGlowShape = createRoundedPolyShape([
+        [4.04, 0.58],
+        [5.00, 1.50],
+        [4.04, 2.42],
+        [3.08, 1.50]
+      ], 0.17);
+      const diaGlow = new THREE.Mesh(
+        new THREE.ShapeGeometry(diaGlowShape),
+        new THREE.MeshBasicMaterial({ color: 0xffd175, transparent: true, opacity: 0.85 })
+      );
+      diaGlow.position.set(0, 0, 0.027);
+      lg.add(diaGlow);
+
+      // 3) 우측 상단 코너 패널
+      const topRightShape = createRoundedPolyShape([
+        [3.56, 2.98],
+        [5.98, 2.98],
+        [5.98, 2.38],
+        [5.18, 1.62],
+        [4.28, 2.48]
+      ], 0.14);
+      const trMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(topRightShape, extrudeOpts), ivoryMat);
+      trMesh.position.set(0, 0, 0.024);
+      trMesh.castShadow = true;
+      trMesh.receiveShadow = true;
+      g.add(trMesh);
+
+      // 4) 우측 하단 코너 패널
+      const botRightShape = createRoundedPolyShape([
+        [3.56, 0.08],
+        [4.28, 0.52],
+        [5.18, 1.38],
+        [5.98, 0.62],
+        [5.98, 0.08]
+      ], 0.14);
+      const brMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(botRightShape, extrudeOpts), ivoryMat);
+      brMesh.position.set(0, 0, 0.024);
+      brMesh.castShadow = true;
+      brMesh.receiveShadow = true;
+      g.add(brMesh);
+
+      // 상단 코브 간접조명
+      const topLed = new THREE.Mesh(new THREE.BoxGeometry(ART_W - 0.1, 0.018, 0.02), ledMat);
+      topLed.position.set(ART_W / 2, ART_H - 0.02, 0.05);
+      lg.add(topLed);
+
+      // 좌측 상단 브론즈 수직 바 + SHpak 로고
+      const accentBar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.055, 0.42, 0.02),
+        new THREE.MeshStandardMaterial({ color: 0x7c5638, roughness: 0.4, metalness: 0.2 })
+      );
+      accentBar.position.set(0.38, 2.34, 0.08);
+      g.add(accentBar);
+
+      const leftLogo = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.56, 0.78),
+        new THREE.MeshBasicMaterial({ map: logoTex, transparent: true })
+      );
+      leftLogo.position.set(1.26, 2.34, 0.082);
+      g.add(leftLogo);
+
+      // 좌측 기업 비전 텍스트 그래픽
+      const infoC = document.createElement('canvas');
+      infoC.width = 512; infoC.height = 512;
+      const ic = infoC.getContext('2d');
+      ic.fillStyle = '#5c4028';
+      ic.font = '800 32px Arial, sans-serif';
+      ic.fillText('OUR PHILOSOPHY', 12, 54);
+      ic.fillStyle = '#8b6f56';
+      for (let i = 0; i < 4; i++) ic.fillRect(12, 82 + i * 22, 420 - i * 28, 8);
+      ic.fillStyle = '#5c4028';
+      ic.font = '800 32px Arial, sans-serif';
+      ic.fillText('CORE VALUES', 12, 240);
+      ic.fillStyle = '#8b6f56';
+      for (let i = 0; i < 4; i++) ic.fillRect(12, 268 + i * 22, 400 - i * 24, 8);
+      const infoTex = new THREE.CanvasTexture(infoC);
+      infoTex.colorSpace = THREE.SRGBColorSpace;
+      const infoPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.36, 1.36),
+        new THREE.MeshBasicMaterial({ map: infoTex, transparent: true })
+      );
+      infoPlane.position.set(1.02, 1.24, 0.082);
+      g.add(infoPlane);
+
+      // 좌측 중앙 허니콤 육각 + 원형 브론즈 엠블럼 클러스터 (첨부2 포인트)
+      const clusterMat = new THREE.MeshStandardMaterial({ color: 0x876042, roughness: 0.42, metalness: 0.18 });
+      const hexClusterGeo = new THREE.ExtrudeGeometry(createHexShape(0.145), { depth: 0.016, bevelEnabled: false });
+      const hexPositions = [
+        [2.32, 1.88], [2.14, 1.56], [2.52, 1.56], [2.32, 1.24]
+      ];
+      hexPositions.forEach(([hx, hy]) => {
+        const hm = new THREE.Mesh(hexClusterGeo, clusterMat);
+        hm.position.set(hx, hy, 0.072);
+        g.add(hm);
+      });
+      const circlePositions = [
+        [1.96, 1.84, 0.11], [1.80, 1.54, 0.11], [1.98, 1.24, 0.11], [2.58, 1.22, 0.10], [2.16, 0.94, 0.10]
+      ];
+      circlePositions.forEach(([cx, cy, cr]) => {
+        const cm = new THREE.Mesh(
+          new THREE.CylinderGeometry(cr, cr, 0.016, 24),
+          clusterMat
+        );
+        cm.rotation.x = Math.PI / 2;
+        cm.position.set(cx, cy, 0.08);
+        g.add(cm);
+      });
+
+      // 다이아몬드 센터피스 텍스트 그래픽
+      const diaC = document.createElement('canvas');
+      diaC.width = 512; diaC.height = 512;
+      const dc = diaC.getContext('2d');
+      dc.fillStyle = '#5c4028';
+      dc.font = '800 38px Arial, sans-serif';
+      dc.textAlign = 'center';
+      dc.fillText('SHpak VISION', 256, 188);
+      dc.fillStyle = '#1e40af';
+      dc.fillRect(196, 212, 120, 5);
+      dc.fillStyle = '#6b5542';
+      dc.font = '600 22px Arial, sans-serif';
+      dc.fillText('SAEHAN PACKAGE VINA', 256, 256);
+      dc.fillStyle = 'rgba(107,85,66,0.35)';
+      for (let i = 0; i < 4; i++) dc.fillRect(106 + i * 12, 294 + i * 24, 300 - i * 24, 8);
+      const diaTex = new THREE.CanvasTexture(diaC);
+      diaTex.colorSpace = THREE.SRGBColorSpace;
+      const diaTxt = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.18, 1.18),
+        new THREE.MeshBasicMaterial({ map: diaTex, transparent: true })
+      );
+      diaTxt.position.set(4.04, 1.50, 0.098);
+      g.add(diaTxt);
+
+      g.add(lg);
+      artLedGroups.push(lg);
+      return g;
+    }
+
+    // -------------------------------------------------------------------------
+    // [안 4 · 추천안] 트래버틴 스톤 + 월넛 루버 & 샴페인골드 갤러리 월
+    // -------------------------------------------------------------------------
+    function buildTravertineArtWall() {
+      const g = new THREE.Group();
+      const lg = new THREE.Group();
+
+      // 뒷판 다크 월넛 베이스
+      const back = new THREE.Mesh(
+        new THREE.BoxGeometry(ART_W, ART_H, 0.024),
+        new THREE.MeshStandardMaterial({ color: 0x26170e, roughness: 0.72 })
+      );
+      back.position.set(ART_W / 2, ART_H / 2, 0.012);
+      g.add(back);
+
+      // 좌·우 월넛 수직 루버 (각 1.2m 폭)
+      function addLouverWing(startX, width) {
+        const pitch = 0.055;
+        const count = Math.floor(width / pitch);
+        const slatGeo = new THREE.BoxGeometry(0.028, ART_H - 0.14, 0.048);
+        const inst = new THREE.InstancedMesh(slatGeo, walnutMatV, count);
+        inst.castShadow = true;
+        inst.receiveShadow = true;
+        const dummy = new THREE.Object3D();
+        for (let i = 0; i < count; i++) {
+          dummy.position.set(startX + 0.03 + i * pitch, ART_H / 2, 0.042);
+          dummy.updateMatrix();
+          inst.setMatrixAt(i, dummy.matrix);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+        g.add(inst);
+      }
+      addLouverWing(0.02, 1.18);
+      addLouverWing(4.80, 1.18);
+
+      // 샴페인골드 수직 인레이 프레임
+      for (const fx of [0.015, 1.22, 4.78, 5.985]) {
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.024, ART_H - 0.08, 0.072), goldMetalMat);
+        trim.position.set(fx, ART_H / 2, 0.042);
+        g.add(trim);
+      }
+
+      // 중앙 대형 크림 트래버틴 스톤 모놀리스 (3분할 북매치, 폭 3.44m × 높이 2.74m)
+      const travTex = createTravertineTexture();
+      const travMat = new THREE.MeshStandardMaterial({ map: travTex, roughness: 0.34, metalness: 0.04 });
+      const slabW = 3.44 / 3;
+      for (let i = 0; i < 3; i++) {
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(slabW - 0.008, 2.72, 0.052), travMat);
+        slab.position.set(1.28 + slabW * (i + 0.5), 1.54, 0.068);
+        slab.castShadow = true;
+        slab.receiveShadow = true;
+        g.add(slab);
+      }
+      // 스톤 분할선 샴페인골드 메지라인
+      for (let i = 1; i <= 2; i++) {
+        const joint = new THREE.Mesh(new THREE.BoxGeometry(0.008, 2.72, 0.055), goldMetalMat);
+        joint.position.set(1.28 + slabW * i, 1.54, 0.069);
+        g.add(joint);
+      }
+
+      // 360도 중앙 스톤 배면 간접조명 코브
+      const ledTop = new THREE.Mesh(new THREE.BoxGeometry(3.50, 0.022, 0.02), ledMat);
+      ledTop.position.set(3.0, 2.91, 0.048); lg.add(ledTop);
+      const ledBot = new THREE.Mesh(new THREE.BoxGeometry(3.50, 0.022, 0.02), ledMat);
+      ledBot.position.set(3.0, 0.17, 0.048); lg.add(ledBot);
+      for (const lx of [1.26, 4.74]) {
+        const lv = new THREE.Mesh(new THREE.BoxGeometry(0.022, 2.74, 0.02), ledMat);
+        lv.position.set(lx, 1.54, 0.048); lg.add(lv);
+      }
+
+      // 중앙 플로팅 SHpak 백라이트 로고
+      const travLogo = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.15, 1.075),
+        new THREE.MeshBasicMaterial({ map: logoTex, transparent: true })
+      );
+      travLogo.position.set(ART_W / 2, 1.72, 0.105);
+      g.add(travLogo);
+
+      // 하단 플로팅 월넛 벤치/크레덴자 선반 + 하부 간접조명
+      const ledge = new THREE.Mesh(new THREE.BoxGeometry(3.44, 0.14, 0.28), walnutMatH);
+      ledge.position.set(ART_W / 2, 0.28, 0.18);
+      ledge.castShadow = true;
+      ledge.receiveShadow = true;
+      g.add(ledge);
+
+      const ledgeTrim = new THREE.Mesh(new THREE.BoxGeometry(3.44, 0.012, 0.285), goldMetalMat);
+      ledgeTrim.position.set(ART_W / 2, 0.354, 0.18);
+      g.add(ledgeTrim);
+
+      const ledgeLed = new THREE.Mesh(new THREE.BoxGeometry(3.32, 0.016, 0.02), ledMat);
+      ledgeLed.position.set(ART_W / 2, 0.20, 0.14);
+      lg.add(ledgeLed);
+
+      g.add(lg);
+      artLedGroups.push(lg);
+      return g;
+    }
+
+    artWallConcepts.classic = buildClassicArtWall();
+    artWallConcepts.culture = buildCultureArtWall();
+    artWallConcepts.diamond = buildDiamondArtWall();
+    artWallConcepts.travertine = buildTravertineArtWall();
+
+    Object.entries(artWallConcepts).forEach(([key, grp]) => {
+      grp.visible = (key === 'classic');
+      artWallGroup.add(grp);
+    });
+
     scene.add(artWallGroup);
 
     // 아트월 양옆 화이트 화분 2개
@@ -1279,14 +1909,45 @@
       e.target.textContent = ceilingGroup.visible ? '천장 숨기기' : '천장 보이기';
     });
 
+    let lightsOn = true;
     document.getElementById('toggle-lights').addEventListener('click', (e) => {
-      const on = !ledGroup.visible;
-      ledGroup.visible = on;
-      tembaLedGroup.visible = on;
-      artLights.forEach(l => l.visible = on);
-      tembaLights.forEach(l => l.visible = on);
-      e.target.classList.toggle('on', on);
-      e.target.textContent = on ? '간접조명 ON' : '간접조명 OFF';
+      lightsOn = !lightsOn;
+      artLedGroups.forEach(lg => lg.visible = lightsOn);
+      tembaLedGroup.visible = lightsOn;
+      artLights.forEach(l => l.visible = lightsOn);
+      tembaLights.forEach(l => l.visible = lightsOn);
+      e.target.classList.toggle('on', lightsOn);
+      e.target.textContent = lightsOn ? '간접조명 ON' : '간접조명 OFF';
+    });
+
+    // 중앙 아트월 디자인 컨셉 실시간 전환 (4가지 안)
+    const artConceptVal = document.getElementById('art-concept-val');
+    const ART_CONCEPT_LABELS = {
+      classic: '1안 · 월넛·오크 블록',
+      culture: '2안 · 사선 컬처월',
+      diamond: '3안 · 다이아 컷아웃',
+      travertine: '4안 · 트래버틴 갤러리'
+    };
+    const artConceptBtns = {
+      classic: document.getElementById('btn-art-classic'),
+      culture: document.getElementById('btn-art-culture'),
+      diamond: document.getElementById('btn-art-diamond'),
+      travertine: document.getElementById('btn-art-travertine')
+    };
+
+    function setArtWallConcept(mode) {
+      if (!artWallConcepts[mode]) return;
+      Object.entries(artWallConcepts).forEach(([k, grp]) => {
+        grp.visible = (k === mode);
+      });
+      Object.entries(artConceptBtns).forEach(([k, btn]) => {
+        btn.classList.toggle('on', k === mode);
+      });
+      artConceptVal.textContent = ART_CONCEPT_LABELS[mode];
+    }
+
+    Object.entries(artConceptBtns).forEach(([k, btn]) => {
+      btn.addEventListener('click', () => setArtWallConcept(k));
     });
 
     // 템바보드 색상 실시간 전환 (다크 월넛 / 내추럴 오크 / 화이트)
